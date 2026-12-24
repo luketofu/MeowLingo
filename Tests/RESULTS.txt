@@ -1,0 +1,53 @@
+PASS two simulated model calls required before ready
+PASS independent in-flight recognition updates
+PASS incoming result arrives first
+PASS skip stale and superseded results
+PASS latest outgoing final
+PASS reject old revision
+PASS stop discards late reply
+PASS warm restart reuses both models
+PASS no substitute engine when Chrome missing
+PASS user gesture request for blocked download
+PASS reject empty model output
+11 engine checks passed
+PASS UTF-8 bridge
+PASS wait for complete requests
+PASS reject wrong token
+PASS reject wrong http://127.0.0.1:48734
+PASS reject wrong Host: 127.0.0.1
+PASS reject wrong /report
+PASS static assets allowlist
+PASS companion icon
+PASS idle startup and late listener callbacks cannot launch Chrome
+PASS convert 1-channel audio to speech input
+PASS convert 2-channel audio to speech input
+PASS silence stays at zero
+PASS microphone and caller have independent levels
+PASS higher amplitude produces larger meter bars
+PASS audio samples unchanged after observing
+PASS reset only the selected meter
+PASS floating point levels
+PASS no decorative motion when audio expires
+sysctlbyname for kern.hv_vmm_present failed with status -1PASS clean video
+PASS caption burned into lower pixels
+PASS top caption placement
+PASS center caption placement
+PASS existing caption preferences keep original placement
+PASS transparent glyphs without background
+PASS clear caption pixels
+25 native checks passed
+720p BGRA compositor · 360 frames · 60 caption updates
+median 0.073 ms, p95 0.704 ms, p99 0.829 ms, caption refresh p95 0.842 ms
+kIOSurfaceMethodSetCoreVideoBridgedKeys failed: 10000003
+PASS language coverage, recency, frequency, native search, settings, symbols, swap and source restoration
+Rendered light
+Rendered dark
+Rendered narrow
+Rendered picker
+Rendered about
+Rendered about-dark
+Rendered welcome
+Rendered preferences
+Rendered conversation
+Rendered large
+Rendered expanded

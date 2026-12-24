@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" translate="no"><meta charset="utf-8">
+<title>MeowLingo · Chrome</title>
+<link rel="icon" type="image/png" href="/meowlingo.png">
+<style>
+:root{color-scheme:light dark}body{background:light-dark(#f4f5fa,#101118);font:16px/1.5 -apple-system,system-ui;margin:10vh auto;width:min(90%,600px)}main{border-radius:28px;padding:38px;background:light-dark(white,#1b1c27);box-shadow:0 16px 60px #0001}
+h1{font-size:26px;letter-spacing:-.7px}small{opacity:.72}button{font:inherit;color:white;background:#6954ec;padding:12px 20px;border:0;border-radius:14px;cursor:pointer}button:disabled{opacity:.5}pre{white-space:pre-wrap;font:inherit}#state{font-weight:600}
+header{display:flex;align-items:center;gap:14px}header strong{display:block;font-size:21px;letter-spacing:-.5px}footer{margin-top:12px}
+</style>
+<main><header><img src="/meowlingo.png" width="56" height="56" alt="">
+<div><strong>MeowLingo</strong><small>Speak freely. Understand everyone.</small></div></header>
+<h1 id="pair">Connecting to your Mac</h1>
+<p id="state">Checking Chrome’s on-device translator…</p>
+<button hidden id="prepare">Prepare language packs</button>
+<pre id="proof"></pre>
+<button hidden id="identify">Enable text language detection</button>
+<small id="detection"></small>
+<p>Keep this tab open during calls. You can return to the Mac app once the check passes.</p>
+<small>Chrome translates text on this Mac. Your camera and audio stay in the native app.</small>
+<footer><small>Made by Luke</small></footer></main>
+<script src="queue.js"></script><script src="engine.js"></script>
+</html>
