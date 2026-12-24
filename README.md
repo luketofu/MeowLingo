@@ -3,7 +3,7 @@
   <h1>MeowLingo</h1>
   <p><em>Speak freely. Understand everyone.</em></p>
   <!-- RELEASE URL PLACEHOLDER. Replace YOUR_GITHUB_USERNAME with the repository owner. Attach MeowLingo.zip to the latest published release. -->
-  <a href="https://github.com/YOUR_GITHUB_USERNAME/MeowLingo/releases/latest/download/MeowLingo.zip"><img src="Packaging/Download-macOS.svg" width="242" height="48" alt="Download for macOS"></a>
+  <a href="https://github.com/luketofu/MeowLingo/releases/latest/download/MeowLingo.zip"><img src="Packaging/Download-macOS.svg" width="242" height="48" alt="Download for macOS"></a>
   <p><sub>Apple Silicon · macOS 26 or later · Version 2.2.2</sub></p>
 </div>
 
