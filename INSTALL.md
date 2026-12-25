@@ -6,7 +6,7 @@
 2. Double-click the ZIP in Finder, then move **MeowLingo.app** to Applications. Quit any previous copy before switching.
 3. Open the app and choose two languages. Select a microphone and camera using the small arrows in the preview. The camera and microphone start only after you press Start and the model is ready.
 4. For a quiet first test, turn both devices off, leave incoming audio off, press Start, then type “Good morning” and press Return.
-5. To see incoming captions, open the calling application, select it under **Choose incoming audio** and allow system audio access if prompted. Some apps route audio through a helper process. Use headphones to avoid duplicate speech.
+5. To see incoming captions, open the calling application, select it under **Caller** and allow system audio access if prompted. Some apps route audio through a helper process. Use headphones to avoid duplicate speech.
 
 The app uses native SwiftUI windows. Opening it does not start a web interface. After Start, a local companion tab in desktop Google Chrome hosts the built-in Translator API. Allow the first language pack download if required. Closing or suspending the tab can interrupt translation. Stop and start again to reconnect.
 

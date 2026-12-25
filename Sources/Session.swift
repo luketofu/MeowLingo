@@ -27,10 +27,72 @@ struct Settings:Codable,Equatable {
     var style=CaptionStyle()
     var timeout=6.0
 }
+// The feed, history and outstanding request all refer to the same record.
+// Its identity and timestamp never change when the recognizer revises a phrase.
+@MainActor final class SubtitleRecord: ObservableObject, Identifiable {
+    let id:Int, side:String, date:Date
+    @Published private(set) var original:String
+    @Published private(set) var translation=""
+    @Published private(set) var final=false
+    @Published var interrupted=false
+    private(set) var translatedSource=""
+    var complete:Bool { !translation.isEmpty && translatedSource==original }
+
+    init(id:Int,side:String,original:String,date:Date) {
+        self.id=id; self.side=side; self.original=original; self.date=date
+    }
+    func revise(_ source:String, final:Bool) {
+        guard !self.final else{return}
+        if original != source {
+            original=source
+            if !source.hasPrefix(translatedSource) {
+                translatedSource=""
+                translation=""
+            }
+        }
+        if final {self.final=true}
+    }
+    // When speech grows faster than translation, a matching prefix is still
+    // readable. Never attach a corrected-away hypothesis to the current text.
+    func apply(_ result:String, source:String) -> Bool {
+        guard !result.isEmpty, original.hasPrefix(source),
+              source.count>=translatedSource.count else{return false}
+        if interrupted {interrupted=false}
+        translatedSource=source
+        translation=result
+        return true
+    }
+}
+
+@MainActor final class TranslationFeed: ObservableObject {
+    @Published private(set) var cards=[SubtitleRecord]()
+    func append(_ card:SubtitleRecord) {cards.append(card)}
+    func clear() {cards.removeAll()}
+}
+
+private struct TranslationRequest {
+    let revision:Int,card:SubtitleRecord,text:String,final:Bool
+    var sent:Double
+}
+
+private struct TranslationLane {
+    var stream=SubtitleStream()
+    var request:TranslationRequest?
+    var pause:Task<Void,Never>?
+    var refresh:Task<Void,Never>?
+    var nextPartial=0.0
+    var cursor=0
+    var previous:SubtitleRecord?
+    var latest:SubtitleRecord?
+    var dirty=false
+}
+
 struct Line {
+    var phrase=0,previous="",translatedSource=""
     var original="",translated="",status="Standby",detected=""
     var seq=0,modelMS:Int?,elapsedMS:Int?,frameMS:Int?
     var last:Double=0,end:Double?,entered:Double=0,final=false
+    var overlayExpired=false
 }
 struct Choice:Identifiable {let id:String,name:String}
 
@@ -60,6 +122,14 @@ struct Choice:Identifiable {let id:String,name:String}
     @Published var inputs=[Choice]()
     @Published var cameras=[Choice]()
     @Published var apps=[Choice]()
+    @Published var captureID:CaptureIdentity?
+    @Published var checkingAudio=false
+    @Published var audioCheckMessage=""
+    private var audioCheck:CallAudio?
+    private var audioCheckTask:Task<Void,Never>?
+    private var checkID=UUID()
+    private var audioNotice=""
+    private var lastAudioSignal=false
     @Published var fps=0
     @Published var drops=0
     let shareWindow=ShareWindow()
@@ -68,19 +138,28 @@ struct Choice:Identifiable {let id:String,name:String}
     private var listeners=[String:SpeechLane](),tasks=[String:Task<Void,Never>](),retries=[String:Int]()
     private var timer:Timer?
     private var capturing=false
-    private var lastSubmit=[String:String]()
+    let outgoingFeed=TranslationFeed(), incomingFeed=TranslationFeed()
+    private func feed(_ side:String)->TranslationFeed {side=="in" ? incomingFeed:outgoingFeed}
+    @Published private(set) var history=[SubtitleRecord]()
+    private var streams=["in":TranslationLane(),"out":TranslationLane()]
+    private var nextPhrase=0
+    private var draining=false
+    private var resumeOnStart=false
+    private var languagePair=[String]()
     private var removing=false
-    init(){
+    let translationAppearance: TranslationAppearanceStore
+    init(appearanceDefaults: UserDefaults = .standard){
+        translationAppearance = TranslationAppearanceStore(defaults: appearanceDefaults)
         prefs=(try? JSONDecoder().decode(Settings.self,from:UserDefaults.standard.data(forKey:"prefs") ?? Data())) ?? Settings()
         relay.onMessage={ [weak self] msg in self?.receive(msg)}
-        relay.onFailure={ [weak self] msg in self?.notice=msg;self?.stop()}
+        relay.onFailure={ [weak self] msg in self?.translationInterrupted(msg)}
         video.status={ [weak self] text,active,sending in
             self?.cameraText=text;self?.cameraOn=active;self?.feeding=sending
         }
         video.metrics={ [weak self] fps,drops,ms in
-            if fps>0 {self?.fps=fps}
+            if fps>0,self?.fps != fps {self?.fps=fps}
             if self?.drops != drops {self?.drops=drops}
-            if let ms {self?.lanes["out"]?.frameMS=Int(ms)}
+            if let ms,self?.lanes["out"]?.frameMS != Int(ms) {self?.lanes["out"]?.frameMS=Int(ms)}
         }
         installer.update={ [weak self] msg,ok in
             guard let self else{return}
@@ -88,115 +167,397 @@ struct Choice:Identifiable {let id:String,name:String}
             if ok {prefs.virtual = !removing}
         }
         reload()
-        timer=Timer.scheduledTimer(withTimeInterval:0.4,repeats:true){ [weak self] _ in
-            Task{@MainActor in self?.tick()}
-        }
     }
+    deinit {timer?.invalidate()}
     func reload(){
         let audio=AVCaptureDevice.DiscoverySession(deviceTypes:[.microphone,.external],mediaType:.audio,position:.unspecified)
         inputs=audio.devices.map{Choice(id:$0.uniqueID,name:$0.localizedName)}
         cameras=AVCaptureDevice.DiscoverySession(deviceTypes:[.builtInWideAngleCamera,.external,.continuityCamera],mediaType:.video,position:.unspecified).devices.filter{$0.localizedName != "MeowCam"}.map{Choice(id:$0.uniqueID,name:$0.localizedName)}
-        var known=["com.google.Chrome":"Google Chrome / Meet","com.hnc.Discord":"Discord","com.tencent.xinWeChat":"WeChat","net.whatsapp.WhatsApp":"WhatsApp","us.zoom.xos":"Zoom","com.microsoft.teams2":"Microsoft Teams"]
+        var known=CallTarget.known
         for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
             if let key=app.bundleIdentifier,key != Bundle.main.bundleIdentifier,let name=app.localizedName,known[key]==nil{known[key]=name}
         }
         apps=known.map{Choice(id:$0.key,name:$0.value)}.sorted{$0.name<$1.name}
     }
+    var callName:String {
+        if prefs.call.isEmpty {return "All system audio"}
+        if prefs.call=="off" {return "Off"}
+        return apps.first{$0.id==prefs.call}?.name ?? "Selected app"
+    }
+    func refreshCaptureID(){captureID=CaptureIdentity.inspect()}
+    private func markWorking() {
+        guard let id=captureID,!id.digest.isEmpty else{return}
+        UserDefaults.standard.set(id.digest,forKey:CaptureIdentity.lastWorking)
+        if id.changed {refreshCaptureID()}
+    }
+    func cancelCheck(clear:Bool=true) {
+        checkID=UUID()
+        audioCheckTask?.cancel();audioCheckTask=nil
+        audioCheck?.stop();audioCheck=nil
+        checkingAudio=false
+        if clear {audioCheckMessage=""}
+    }
+    func testAudio(){
+        guard !running,prefs.call != "off" else{return}
+        cancelCheck()
+        let id=checkID,identity=CaptureIdentity.inspect()
+        captureID=identity
+        do {
+            let target=try CallTarget.selected(prefs.call)
+            checkingAudio=true
+            audioCheckMessage="Play a sound in "+callName+". Checking for up to 15 seconds."
+            let test=CallAudio(queue:DispatchQueue(label:"MeowLingo.audio.check"),receive:{_ in},state:{[weak self] text in
+                guard text=="Listening" else{return}
+                DispatchQueue.main.async{[weak self] in
+                    guard let self,self.checkID==id else{return}
+                    self.markWorking()
+                    self.audioCheckMessage="Audio received from "+self.callName+". Check complete."
+                    self.cancelCheck(clear:false)
+                }
+            },failure:{[weak self] message in
+                DispatchQueue.main.async{[weak self] in
+                    guard let self,self.checkID==id else{return}
+                    self.audioCheckMessage=message
+                    self.cancelCheck(clear:false)
+                }
+            })
+            audioCheck=test
+            audioCheckTask=Task{[weak self] in
+                do{
+                    try await test.start(target,identity:identity)
+                    try Task.checkCancellation()
+                    try await Task.sleep(for:.seconds(15))
+                    guard let self,self.checkID==id else{return}
+                    self.audioCheckMessage="No signal detected. Play sound in the selected app and check System Audio Recording access."
+                    self.cancelCheck(clear:false)
+                }catch{
+                    guard let self,self.checkID==id,!Task.isCancelled else{return}
+                    self.audioCheckMessage=error.localizedDescription
+                    self.cancelCheck(clear:false)
+                }
+            }
+        } catch {audioCheckMessage=error.localizedDescription}
+    }
     func activate(remove:Bool=false){removing=remove;installer.submit(remove:remove)}
-    func start(){
+    // A device restart or lost connection can interrupt an in-flight card.
+    // Retry its exact source only when the same language pair is still active.
+    func prepareFeeds(keepingConversation:Bool) {
+        let pair=[prefs.from,prefs.to]
+        let keep=keepingConversation || resumeOnStart
+        for side in ["in","out"] {
+            let queue=feed(side)
+            var lane=TranslationLane()
+            if keep {
+                let retry=languagePair==pair && (side=="out" || prefs.call != "off")
+                lane.cursor=retry ? (streams[side]?.cursor ?? 0):queue.cards.count
+                for card in queue.cards.dropFirst(lane.cursor) where card.interrupted {
+                    card.interrupted=false
+                }
+            } else {queue.clear()}
+            streams[side]=lane
+        }
+        if !keep {history.removeAll()}
+        resumeOnStart=false
+        languagePair=pair
+    }
+    func start(keepingConversation:Bool=false){
         guard !running else{return}
+        cancelCheck();audioNotice=""
+        if draining {endDrain()}
+        prepareFeeds(keepingConversation:keepingConversation)
         running=true;notice="";proof="";retries.removeAll()
+        timer=Timer.scheduledTimer(withTimeInterval:0.4,repeats:true){ [weak self] _ in
+            Task{@MainActor in self?.tick()}
+        }
         lanes=["out":Line(),"in":Line()]
         chrome="Connecting to Chrome"
         generation=UUID().uuidString;lastSetup=clockNow()
         relay.run(["kind":"setup","from":prefs.from,"to":prefs.to,"session":generation,"out":true,"in":prefs.call != "off"])
     }
     func stop(){
-        entry="";running=false;prepared=false;capturing=false;generation="";chrome="Standby"
+        cancelCheck();clearCallerNotice()
+        // Window close and Quit may both call stop while final replies drain.
+        guard running else{floating.hide();return}
+        for side in ["in","out"] {
+            seal(side)
+            streams[side]?.pause?.cancel()
+            streams[side]?.refresh?.cancel()
+        }
+        draining=prepared && relay.online
+        entry="";running=false;prepared=false;capturing=false;chrome="Standby"
         for job in tasks.values{job.cancel()}
         for listener in listeners.values{listener.stop()}
-        tasks.removeAll();listeners.removeAll();lastSubmit.removeAll()
+        tasks.removeAll();listeners.removeAll()
         micMeter.reset();callerMeter.reset()
-        shareWindow.close();video.stop();relay.stop();floating.hide()
-        lanes=["out":Line(),"in":Line()];fps=0;drops=0
+        shareWindow.close();video.stop();floating.hide()
+        if draining {pump("in");pump("out");checkDrain()} else {endDrain()}
+        lanes=lanes.mapValues{Line(seq:$0.seq)};fps=0;drops=0
     }
-    func restart(){if running{stop();start()}}
+    private func translationInterrupted(_ message:String){
+        notice=message
+        resumeOnStart = resumeOnStart || !history.isEmpty ||
+            !incomingFeed.cards.isEmpty || !outgoingFeed.cards.isEmpty
+        // A failed companion cannot drain the pending queue.
+        prepared=false
+        stop()
+    }
+    private func endDrain(){
+        timer?.invalidate()
+        timer=nil
+        for (side,lane) in streams {
+            for card in feed(side).cards.dropFirst(lane.cursor) where !card.complete {
+                card.interrupted=true
+            }
+        }
+        draining=false
+        generation=""
+        relay.stop()
+    }
+    private func checkDrain(){
+        if draining && streams.allSatisfy({$0.value.request==nil && $0.value.cursor>=feed($0.key).cards.count}) {endDrain()}
+    }
+    func restart(){
+        if running {
+            stop()
+            start(keepingConversation:true)
+        }
+    }
     func swap(){let a=prefs.from;prefs.from=prefs.to;prefs.to=a;restart()}
     func reconnect(){
         if !running{start();return}
         prepared=false;lastSetup=clockNow();chrome="Reopening Chrome";relay.open()
     }
     private func tick(){
+        if draining && !relay.online {endDrain()}
+        guard running || draining else{return}
+        for side in ["in","out"] {
+            if var request=streams[side]?.request,clockNow()-request.sent>8,prepared || draining {
+                request.sent=clockNow()
+                streams[side]?.request=request
+                send(side,request)
+            }
+        }
         guard running else{return}
         if !relay.online && clockNow()-lastSetup>14 {
-            notice="Chrome stopped responding. Reopen the companion to resume."
-            if capturing{stop()}
+            if capturing {
+                translationInterrupted("Chrome stopped responding. Start translation again to resume these cards.")
+            } else {
+                notice="Chrome stopped responding. Reopen the companion to resume."
+            }
             return
         }
+        expireOverlays(at:clockNow())
+    }
+    // The subtitle timeout controls the video and floating overlays only.
+    // Keep the source and revision intact for Classic View and in-flight replies.
+    func expireOverlays(at now:Double){
+        guard prefs.timeout>0 else{return}
         for side in ["in","out"] {
-            guard let line=lanes[side],!line.original.isEmpty,prefs.timeout>0,clockNow()-line.last>prefs.timeout else{continue}
-            lanes[side]?.original="";lanes[side]?.translated="";lanes[side]?.seq+=1
-            lastSubmit[side]=nil;render(side)
+            guard let line=lanes[side],line.final,!line.overlayExpired,
+                  !line.original.isEmpty,now-line.last>prefs.timeout else{continue}
+            lanes[side]?.overlayExpired=true
+            render(side)
         }
     }
+    private func clearCallerNotice(){
+        if !audioNotice.isEmpty && notice==audioNotice {notice=""}
+        audioNotice=""
+    }
+    var hasCallerNotice:Bool {!audioNotice.isEmpty && notice==audioNotice}
+    private func showCallerNotice(_ text:String) {
+        audioNotice="Call audio: "+text
+        if notice.isEmpty || notice.hasPrefix("Call audio: "){notice=audioNotice}
+    }
+    func retryCaller(){
+        guard prepared,running,prefs.call != "off" else{return}
+        clearCallerNotice();tasks["in"]?.cancel();listeners["in"]?.stop()
+        retries["in"]=0;callerMeter.reset()
+        listen("in")
+    }
     private func listen(_ side:String){
+        seal(side)
+        streams[side]?.stream=SubtitleStream()
         let incoming=side=="in"
         let input=incoming ? nil:prefs.mic
+        if incoming {refreshCaptureID();lastAudioSignal=false}
+        let identity=incoming ? captureID:nil
         let bundle=prefs.call
         let locale=Language.find(incoming ? prefs.to:prefs.from).locale
         lanes[side]?.status="Preparing speech"
         let unit=SpeechLane();listeners[side]=unit
         unit.meter=incoming ? callerMeter:micMeter
-        unit.phrase={ [weak self] phrase in self?.accept(side,phrase) }
+        unit.phrase={ [weak self,weak unit] phrase in
+            guard let self,let unit,self.listeners[side]===unit else{return}
+            self.accept(side,phrase)
+        }
+        unit.callState={ [weak self,weak unit] text in
+            guard let self,let unit,self.listeners["in"]===unit else{return}
+            self.lanes["in"]?.status=text
+            if text=="Listening" {
+                if !self.lastAudioSignal {self.markWorking();self.lastAudioSignal=true}
+                self.clearCallerNotice()
+            } else if text=="No signal",!self.lastAudioSignal {
+                self.showCallerNotice("No signal from "+self.callName+". Play audio there. If it’s already playing, check System Audio Recording access.")
+            }
+        }
         unit.ready={ [weak self] in self?.lanes[side]?.status="Listening" }
         unit.failed={ [weak self] msg in self?.interruption(side,msg) }
         tasks[side]=Task{ [weak self] in
-            do{try await unit.start(locale:locale,mic:input,bundle:bundle)}
+            do{try await unit.start(locale:locale,mic:input,bundle:bundle,identity:identity)}
             catch {
                 if Task.isCancelled{return}
                 unit.stop()
                 self?.lanes[side]?.status="Unavailable"
-                self?.notice=(incoming ? "Call audio: ":"Microphone: ")+error.localizedDescription
+                if incoming {self?.showCallerNotice(error.localizedDescription)}
+                else{self?.notice="Microphone: "+error.localizedDescription}
             }
         }
     }
     private func interruption(_ side:String,_ message:String){
         guard running else{return}
+        seal(side)
         tasks[side]?.cancel();listeners[side]?.stop();listeners[side]=nil
         let count=retries[side,default:0]+1;retries[side]=count
-        if count>3 {lanes[side]?.status="Interrupted";notice=message+" Stop and start again.";return}
+        if count>3 {
+            lanes[side]?.status="Interrupted"
+            if side=="in"{showCallerNotice(message)}else{notice=message+" Stop and start again."}
+            return
+        }
         lanes[side]?.status="Reconnecting"
         tasks[side]=Task{ [weak self] in
             try? await Task.sleep(for:.seconds(count))
             if !Task.isCancelled && self?.running==true {self?.listen(side)}
         }
     }
+    private func seal(_ side:String){
+        if let phrase=streams[side]?.stream.finish(){publish(side,phrase)}
+    }
+
     func accept(_ side:String,_ phrase:Phrase){
-        guard prepared,running,var line=lanes[side] else{return}
+        guard running,streams[side] != nil else{return}
+        if !phrase.words.isEmpty,let other=lanes[side=="in" ? "out":"in"],
+           clockNow()-other.last<1.3 {
+            // Keep speaker leakage suppression for near-simultaneous recognition.
+            let key=phrase.text.lowercased().filter{$0.isLetter || $0.isNumber}
+            if key.count>=6 && key==other.original.lowercased().filter({$0.isLetter || $0.isNumber}) {return}
+        }
+        if phrase.words.isEmpty {seal(side)}
+        let updates=streams[side]?.stream.update(phrase) ?? []
+        guard !updates.isEmpty else{return}
+        retries[side]=0
+        streams[side]?.pause?.cancel()
+        for update in updates {publish(side,update)}
+        if streams[side]?.stream.current != nil {
+            let meter=side=="in" ? callerMeter:micMeter
+            streams[side]?.pause=Task{[weak self] in
+                do {try await Task.sleep(for:.milliseconds(500))} catch {return}
+                // A slow recognizer alone is not a pause.
+                while self != nil,meter.silence<0.5 {
+                    do {try await Task.sleep(for:.milliseconds(80))} catch {return}
+                }
+                self?.seal(side)
+            }
+        }
+    }
+
+    private func publish(_ side:String,_ phrase:Phrase){
+        guard var line=lanes[side] else{return}
         let value=phrase.text.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !value.isEmpty else{return}
-        let key=value.lowercased().filter{$0.isLetter || $0.isNumber}
-        let other=lanes[side=="in" ? "out":"in"]!
-        // Suppress a near-simultaneous identical recognition leaking through speakers.
-        if key.count>=6 && clockNow()-other.last<1.3 && other.original.lowercased().filter({$0.isLetter || $0.isNumber})==key{return}
-        if lastSubmit[side]==value && !phrase.final && !line.final{return}
-        lastSubmit[side]=value;retries[side]=0
-        if line.final && line.original != value {line.translated=""}
-        line.final=phrase.final;line.original=value;line.last=clockNow();line.entered=line.last;line.end=phrase.audioEnd;line.seq+=1
+        if !phrase.final && !line.final && line.original==value {return}
+        let queue=feed(side)
+        let card:SubtitleRecord
+        if let active=queue.cards.last,!active.final {
+            card=active
+        } else {
+            streams[side]?.nextPartial=0
+            nextPhrase+=1
+            let now=clockNow()
+            card=SubtitleRecord(id:nextPhrase,side:side,original:value,
+                date:Date(timeIntervalSinceNow:(phrase.audioEnd ?? now)-now))
+            queue.append(card)
+            line.phrase=card.id
+            line.previous=streams[side]?.latest?.translation ?? ""
+            line.elapsedMS=nil;line.modelMS=nil
+        }
+        card.revise(value,final:phrase.final)
+        line.original=value
+        line.overlayExpired=false
+        line.translated=card.translation
+        line.translatedSource=card.translatedSource
+        line.final=phrase.final
+        line.last=clockNow();line.entered=line.last;line.end=phrase.audioEnd
+        if phrase.final {
+            let previous=streams[side]?.latest
+            streams[side]?.previous=previous
+            streams[side]?.latest=card
+            // Speakers may finish in the opposite order from when they started.
+            let index=history.lastIndex(where:{$0.id<card.id}).map{$0+1} ?? 0
+            history.insert(card,at:index)
+        }
+        streams[side]?.dirty = !phrase.final
         lanes[side]=line
-        relay.send(["kind":"speech","session":generation,"text":String(value.suffix(1800)),"side":side,"n":line.seq,"final":phrase.final])
+        pump(side)
     }
+
+    // One in-flight translation per speaker. A growing partial is replaceable,
+    // but every sealed card is retained until its exact source has a result.
+    private func pump(_ side:String){
+        guard prepared || draining,var lane=streams[side],lane.request==nil,
+              var line=lanes[side] else{return}
+        let cards=feed(side).cards
+        while lane.cursor<cards.count && cards[lane.cursor].final && cards[lane.cursor].complete {
+            lane.cursor+=1
+        }
+        guard lane.cursor<cards.count else{streams[side]=lane;return}
+        let card=cards[lane.cursor]
+        let now=clockNow()
+        if !card.final {
+            guard lane.dirty && running && !card.complete else{streams[side]=lane;return}
+            if now<lane.nextPartial {
+                let delay=lane.nextPartial-now
+                if lane.refresh==nil {
+                    lane.refresh=Task{[weak self] in
+                        do {try await Task.sleep(for:.seconds(delay))} catch {return}
+                        self?.streams[side]?.refresh=nil
+                        self?.pump(side)
+                    }
+                }
+                streams[side]=lane
+                return
+            }
+            lane.dirty=false
+            lane.nextPartial=now+0.25
+        }
+        line.seq+=1
+        let request=TranslationRequest(revision:line.seq,card:card,text:card.original,final:card.final,sent:now)
+        lane.request=request
+        streams[side]=lane
+        lanes[side]=line
+        send(side,request)
+    }
+
+    private func send(_ side:String,_ request:TranslationRequest){
+        relay.send(["kind":"speech","session":generation,"text":request.text,"side":side,
+                    "n":request.revision,"final":request.final])
+    }
+
     private func receive(_ message:Packet){
-        guard running,message["session"] as? String==generation else{return}
+        guard running || draining,message["session"] as? String==generation else{return}
         if message["kind"] as? String=="status" {
+            guard running else{return}
             chrome=message["message"] as? String ?? "Waiting"
             if message["state"] as? String=="error" {
                 let reason=chrome
-                if capturing{stop()}
-                notice=reason+" Check the Chrome tab."
+                if capturing {translationInterrupted(reason+" Check the Chrome tab and start again.")}
+                else {notice=reason+" Check the Chrome tab."}
             }
             if message["state"] as? String=="ready" {
                 notice="";proof=message["proof"] as? String ?? "";prepared=true
+                for side in ["in","out"] {
+                    if let request=streams[side]?.request {send(side,request)}
+                    else {pump(side)}
+                }
                 if !capturing{
                     capturing=true
                     if prefs.useCamera {cameraText="Opening camera";video.start(id:prefs.camera,virtual:prefs.virtual)}
@@ -207,16 +568,49 @@ struct Choice:Identifiable {let id:String,name:String}
             return
         }
         guard let side=message["side"] as? String,var line=lanes[side],
-              message["n"] as? Int == line.seq,let text=message["text"] as? String else{return}
-        if message["kind"] as? String=="detected"{lanes[side]?.detected=text;return}
-        guard message["kind"] as? String=="caption" else{return}
-        line.translated=text;line.modelMS=message["ms"] as? Int
-        line.elapsedMS=Int(max(0,clockNow()-(line.end ?? line.entered))*1000);line.last=clockNow()
-        lanes[side]=line
-        render(side,stamp:line.end ?? line.entered)
+              let n=message["n"] as? Int,let text=message["text"] as? String else{return}
+        if message["kind"] as? String=="detected" {
+            if n==line.seq {lanes[side]?.detected=text}
+            return
+        }
+        guard message["kind"] as? String=="caption",let job=streams[side]?.request,
+              job.revision==n else{return}
+        streams[side]?.request=nil
+        if text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && job.final {
+            // An empty final must not keep the entire queue retrying forever.
+            job.card.interrupted=true
+            streams[side]?.cursor+=1
+        }
+        let accepted=job.card.apply(text.trimmingCharacters(in:.whitespacesAndNewlines),source:job.text)
+        if running && accepted {
+            let previous=line.final ? streams[side]?.previous:streams[side]?.latest
+            if let previous {line.previous=previous.translation}
+            let matches=line.phrase==job.card.id && !line.original.isEmpty
+            if matches {
+                line.overlayExpired=false
+                line.translated=text;line.translatedSource=job.text
+                line.modelMS=message["ms"] as? Int
+                line.elapsedMS=Int(max(0,clockNow()-(line.end ?? line.entered))*1000)
+                line.last=clockNow()
+            }
+            lanes[side]=line
+            if matches {render(side,stamp:line.end ?? line.entered)}
+            else if line.translated.isEmpty,previous === job.card {
+                render(side)
+            }
+        }
+        pump(side)
+        if draining {pump(side=="in" ? "out":"in");checkDrain()}
     }
     func render(_ side:String,stamp:Double?=nil){
-        let l=lanes[side]!
+        guard var l=lanes[side] else{return}
+        if l.overlayExpired {
+            l.original="";l.translated=""
+        } else if l.translated.isEmpty,!l.previous.isEmpty,
+           let previous=l.final ? streams[side]?.previous:streams[side]?.latest {
+            l.original=previous.translatedSource
+            l.translated=l.previous
+        } else if !l.translatedSource.isEmpty {l.original=l.translatedSource}
         if side=="out" {video.caption(l.original,l.translated,prefs.style,since:stamp)}
         else if prefs.floating && !l.translated.isEmpty {floating.present(l.original,l.translated,prefs.style)}
         else{floating.hide()}

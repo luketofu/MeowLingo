@@ -26,7 +26,8 @@ class Duplex {
       if(!active())return;
       lane.pipe=new Pipeline(model,(result,final,live)=>{
         if(!active() || !live)return;
-        this.emit({kind:'caption',session:config.session,side,n:lane.n,text:result.translated,ms:result.ms,final});
+        lane.reply={kind:'caption',session:config.session,side,n:lane.n,text:result.translated,ms:result.ms,final};
+        this.emit(lane.reply);
       },err=>{if(active()){this.pool.drop(from+'-'+to);status('error',err.message);}});
       return from+' → '+to+'   '+sample+'  /  '+translated+'   ('+ms+' ms)';
     };
@@ -46,11 +47,18 @@ class Duplex {
   }
   handle(job) {
     const lane=this.lanes[job.side];
-    if(!lane?.pipe || job.n<=lane.n)return;
+    if(!lane?.pipe || job.n<lane.n)return;
+    // Repeat the response if a loopback report was lost, without enqueuing
+    // another translation when the original request is still running.
+    if(job.n===lane.n) {
+      if(lane.reply?.n===job.n)this.emit(lane.reply);
+      return;
+    }
     lane.n=job.n;
     // Native recognition can repeat the same hypothesis with a newer timestamp.
     if(lane.pipe.current===clean(job.text) && !job.final && lane.pipe.last?.text===clean(job.text)){
-      this.emit({kind:'caption',session:job.session,side:job.side,n:job.n,text:lane.pipe.last.translated,ms:lane.pipe.last.ms,final:false});return;
+      lane.reply={kind:'caption',session:job.session,side:job.side,n:job.n,text:lane.pipe.last.translated,ms:lane.pipe.last.ms,final:false};
+      this.emit(lane.reply);return;
     }
     lane.pipe.submit(job.text,job.final);
   }

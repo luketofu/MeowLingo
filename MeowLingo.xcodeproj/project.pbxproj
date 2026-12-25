@@ -1,0 +1,692 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		02E0D1A47AA3C8184E3A01C3 /* Session.swift in Sources */ = { isa = PBXBuildFile; fileRef = C95EA9A37F69501624B1B091 /* Session.swift */; };
+		0708710ECF22B41667CE386E /* Conversation.swift in Sources */ = { isa = PBXBuildFile; fileRef = DD87C16AA4DAF16B038B5A25 /* Conversation.swift */; };
+		0D651B31598C15948E19E796 /* AVFoundation.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = FFA8586CECBA64DE793FA73D /* AVFoundation.framework */; };
+		19ADEFE2AB7B409F092BADE3 /* MeowLingoMark.png in Resources */ = { isa = PBXBuildFile; fileRef = 966A53ADA555740720518294 /* MeowLingoMark.png */; };
+		1A402AA3377BB4FF5D5B2B2E /* Security.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = B9BF9401A31C28DFDBC80E4A /* Security.framework */; };
+		1C3E86B76153BD462DC4EEE7 /* Foundation.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = E9D013AD13317B40F66D0C20 /* Foundation.framework */; };
+		239975507FD0A774F029A607 /* Extension.m in Sources */ = { isa = PBXBuildFile; fileRef = A1EA1AA281EF51EEEF43A6E0 /* Extension.m */; };
+		2480D2EBD0AC5D78A1B282EF /* Video.swift in Sources */ = { isa = PBXBuildFile; fileRef = 0993754D488A97CE1A240928 /* Video.swift */; };
+		29B0C332FFCA02A71DC93D93 /* QuartzCore.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = D9ECF6AD877E2C4DF1E857DC /* QuartzCore.framework */; };
+		29D2C5A059ECAA817E43D693 /* VideoToolbox.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = E2D07AA30FA34233ABBB06C4 /* VideoToolbox.framework */; };
+		341E0EE2DFC2B343A6FE33A0 /* CallAudio.swift in Sources */ = { isa = PBXBuildFile; fileRef = 93B64C32D8C8574BAAB6DDDE /* CallAudio.swift */; };
+		372525476A5656ED5F1BAACE /* CoreVideo.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 81AE95C7DB94B023D05DDDB5 /* CoreVideo.framework */; };
+		3ECFC23E87F78FE246DAA87E /* CoreMedia.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 7ED9D9BD1C5B50F64F2D4EC1 /* CoreMedia.framework */; };
+		460C7E72B2E6FF131D9F9DA8 /* Bridge.swift in Sources */ = { isa = PBXBuildFile; fileRef = 082DB0D0303E0E6362681C33 /* Bridge.swift */; };
+		468A51E939EAFD0D91196A3F /* CoreVideo.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 81AE95C7DB94B023D05DDDB5 /* CoreVideo.framework */; };
+		470C3665969CA65E768496BE /* Preferences.swift in Sources */ = { isa = PBXBuildFile; fileRef = EC5FB8CA10EA928C0848D63C /* Preferences.swift */; };
+		472C79A30B5B0FE2DD9BCC14 /* SystemExtensions.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 8E5063AD7021F8E0EE0870A9 /* SystemExtensions.framework */; };
+		4DC116C5AC92F96C8F0B40B1 /* CoreAudio.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 27322C42B1347429B2C7E6E3 /* CoreAudio.framework */; };
+		50C08018914666F7A0933572 /* CoreMediaIO.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = A893BE7A0B10E08EB1F06329 /* CoreMediaIO.framework */; };
+		52B48BE4CA2CB3F12F9E7930 /* CoreAudio.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 27322C42B1347429B2C7E6E3 /* CoreAudio.framework */; };
+		5348EE58945CA2464E3AD1F1 /* SwiftUI.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 69628B347857CE94BA1CA8D3 /* SwiftUI.framework */; };
+		539CC2C54F2404024CCB0938 /* Bridge in Resources */ = { isa = PBXBuildFile; fileRef = 9647EC517D83A977DDF5C09E /* Bridge */; };
+		569424A5FA885D62BF8D5EF0 /* Sink.m in Sources */ = { isa = PBXBuildFile; fileRef = 9BC0C2FF32AE53353B86D2B7 /* Sink.m */; };
+		65069EA5008E22D6CE18F775 /* com.luke.LiveTranslator.Camera.systemextension in Embed System Extensions */ = {
+			isa = PBXBuildFile;
+			fileRef = 3858B0390D1B60A1ABF20D99 /* com.luke.LiveTranslator.Camera.systemextension */;
+			settings = {
+				ATTRIBUTES = (
+					RemoveHeadersOnCopy,
+				);
+			};
+		};
+		7911EDB240A0FDFDA447A317 /* Speech.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 65ADA824FC277B6C63FDF919 /* Speech.framework */; };
+		83266CACCC1B3EF09E1F57A3 /* MeowLingo.icns in Resources */ = { isa = PBXBuildFile; fileRef = 881D596E36F7E1112BD33469 /* MeowLingo.icns */; };
+		859155E60BA4C6E029B03F7D /* CoreMedia.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 7ED9D9BD1C5B50F64F2D4EC1 /* CoreMedia.framework */; };
+		8D730BC05C8FC579E7B78481 /* AppKit.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 383B2227DC3594D2126D1AB7 /* AppKit.framework */; };
+		91EA19ABD06AD6F0F4149E3F /* Foundation.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = E9D013AD13317B40F66D0C20 /* Foundation.framework */; };
+		9360023BE8641770B0D99C8D /* CoreMediaIO.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = A893BE7A0B10E08EB1F06329 /* CoreMediaIO.framework */; };
+		953DC9890CBC90F0621AA567 /* Windows.swift in Sources */ = { isa = PBXBuildFile; fileRef = 6BA7CE7276005507EAFC32F0 /* Windows.swift */; };
+		A2A984942D8AC3DB7866E64E /* Languages.swift in Sources */ = { isa = PBXBuildFile; fileRef = 012E0A2B70B285A554527E08 /* Languages.swift */; };
+		B4CE70A2B5643143E7E49020 /* Audio.swift in Sources */ = { isa = PBXBuildFile; fileRef = DC1BBF7D92CFC188CB76120F /* Audio.swift */; };
+		CE0C6DD5694184B832EF941D /* Meter.swift in Sources */ = { isa = PBXBuildFile; fileRef = B491C23925FB7BFA01B677C5 /* Meter.swift */; };
+		D1AF638FA3001F932058B1B4 /* Controls.swift in Sources */ = { isa = PBXBuildFile; fileRef = ED69591F64CCD1C92CCD07EC /* Controls.swift */; };
+		DBC409A2D28A7B1A55FF719F /* CoreGraphics.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 17F294E43491B26A85EC6CDA /* CoreGraphics.framework */; };
+		DD8270F5CA2C181B4E4DEB7A /* Interface.swift in Sources */ = { isa = PBXBuildFile; fileRef = 95CC78E668276DBE8F417166 /* Interface.swift */; };
+		E0ADF2A664EC143305B703AC /* CallInput.m in Sources */ = { isa = PBXBuildFile; fileRef = CB49CD67E770D75ED16642E6 /* CallInput.m */; };
+		E787CCD151E98B21FC55F9EB /* Network.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 76EE974F3F870E0AC5D3A7CC /* Network.framework */; };
+		F4E7079E56F142D30921AF9B /* Canvas.swift in Sources */ = { isa = PBXBuildFile; fileRef = 66FE2FE58B73484581971919 /* Canvas.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		CE2E845F798F91DF66478B23 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A451BA341F31C6900A3DECFE /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7A414456770A1CA49118CBBE;
+			remoteInfo = MeowCam;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		59AE14F3EF86F875A12C3C29 /* Embed System Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				65069EA5008E22D6CE18F775 /* com.luke.LiveTranslator.Camera.systemextension in Embed System Extensions */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			dstSubfolderSpec = 16;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Library/SystemExtensions";
+			name = "Embed System Extensions";
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		012E0A2B70B285A554527E08 /* Languages.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Languages.swift; sourceTree = "<group>"; };
+		082DB0D0303E0E6362681C33 /* Bridge.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bridge.swift; sourceTree = "<group>"; };
+		0993754D488A97CE1A240928 /* Video.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Video.swift; sourceTree = "<group>"; };
+		17F294E43491B26A85EC6CDA /* CoreGraphics.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
+		1FA310AC78CFD3AB6133DEA8 /* metadata.py */ = { isa = PBXFileReference; lastKnownFileType = text.script.python; path = metadata.py; sourceTree = "<group>"; };
+		27322C42B1347429B2C7E6E3 /* CoreAudio.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = System/Library/Frameworks/CoreAudio.framework; sourceTree = SDKROOT; };
+		284A4F9F1CAE1A6BEC43EF06 /* TESTING.md */ = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = TESTING.md; sourceTree = "<group>"; };
+		2A399242702E4848616C0AFA /* Engine.js */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = Engine.js; sourceTree = "<group>"; };
+		3251E139995BAD720369E630 /* MeowLingo.iconset */ = { isa = PBXFileReference; lastKnownFileType = folder.iconset; path = MeowLingo.iconset; sourceTree = "<group>"; };
+		36CB72383EC814847B12BF0B /* RESULTS.txt */ = { isa = PBXFileReference; lastKnownFileType = text; path = RESULTS.txt; sourceTree = "<group>"; };
+		383B2227DC3594D2126D1AB7 /* AppKit.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
+		3858B0390D1B60A1ABF20D99 /* com.luke.LiveTranslator.Camera.systemextension */ = { isa = PBXFileReference; explicitFileType = "wrapper.system-extension"; includeInIndex = 0; path = com.luke.LiveTranslator.Camera.systemextension; sourceTree = BUILT_PRODUCTS_DIR; };
+		3A98C21F268740C1E58EAFAD /* Shared.xcconfig */ = { isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
+		3AD1B87AC24572F93442E224 /* CAMERA.md */ = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CAMERA.md; sourceTree = "<group>"; };
+		3BBBC15F4BBB16E1C49D71DF /* CallInput.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CallInput.h; sourceTree = "<group>"; };
+		4C72744BEDFC68553575C5E6 /* MeowLingo-Info.plist */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MeowLingo-Info.plist"; sourceTree = "<group>"; };
+		4E5A751BAD5B97F2503FD069 /* Photograph.png */ = { isa = PBXFileReference; lastKnownFileType = image.png; path = Photograph.png; sourceTree = "<group>"; };
+		576065875A8C90F1B3866E64 /* refresh-icon.sh */ = { isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "refresh-icon.sh"; sourceTree = "<group>"; };
+		6368727F297D7AED972B6B6B /* preflight.py */ = { isa = PBXFileReference; lastKnownFileType = text.script.python; path = preflight.py; sourceTree = "<group>"; };
+		65ADA824FC277B6C63FDF919 /* Speech.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Speech.framework; path = System/Library/Frameworks/Speech.framework; sourceTree = SDKROOT; };
+		66FE2FE58B73484581971919 /* Canvas.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Canvas.swift; sourceTree = "<group>"; };
+		67BDC8AD4BC2BE2DF12DDE72 /* Shell.js */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = Shell.js; sourceTree = "<group>"; };
+		69628B347857CE94BA1CA8D3 /* SwiftUI.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		6A35E8EF02F5DDE794FC817F /* native.sh */ = { isa = PBXFileReference; lastKnownFileType = text.script.sh; path = native.sh; sourceTree = "<group>"; };
+		6BA7CE7276005507EAFC32F0 /* Windows.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Windows.swift; sourceTree = "<group>"; };
+		6D9B92C616486A817CD85293 /* Icon.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Icon.m; sourceTree = "<group>"; };
+		70E43F2D72CBE4AB10B3817F /* MeowCam-Info.plist */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MeowCam-Info.plist"; sourceTree = "<group>"; };
+		73136C094CFA4489EFB6B0FB /* MeowCam.entitlements */ = { isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MeowCam.entitlements; sourceTree = "<group>"; };
+		76EE974F3F870E0AC5D3A7CC /* Network.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Network.framework; path = System/Library/Frameworks/Network.framework; sourceTree = SDKROOT; };
+		7ED9D9BD1C5B50F64F2D4EC1 /* CoreMedia.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMedia.framework; path = System/Library/Frameworks/CoreMedia.framework; sourceTree = SDKROOT; };
+		7FC9F132E36A4D0C44A7BB05 /* Bundle.py */ = { isa = PBXFileReference; lastKnownFileType = text.script.python; path = Bundle.py; sourceTree = "<group>"; };
+		81AE95C7DB94B023D05DDDB5 /* CoreVideo.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreVideo.framework; path = System/Library/Frameworks/CoreVideo.framework; sourceTree = SDKROOT; };
+		84F96DC16287B170B8369E4E /* Views.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
+		87D18172900EF73BF8321C46 /* MeowLingo.png */ = { isa = PBXFileReference; lastKnownFileType = image.png; path = MeowLingo.png; sourceTree = "<group>"; };
+		881D596E36F7E1112BD33469 /* MeowLingo.icns */ = { isa = PBXFileReference; lastKnownFileType = image.icns; path = MeowLingo.icns; sourceTree = "<group>"; };
+		8E5063AD7021F8E0EE0870A9 /* SystemExtensions.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SystemExtensions.framework; path = System/Library/Frameworks/SystemExtensions.framework; sourceTree = SDKROOT; };
+		8FA225A71363A8584E49F153 /* Host.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Host.h; sourceTree = "<group>"; };
+		93B64C32D8C8574BAAB6DDDE /* CallAudio.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallAudio.swift; sourceTree = "<group>"; };
+		95CC78E668276DBE8F417166 /* Interface.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Interface.swift; sourceTree = "<group>"; };
+		9647EC517D83A977DDF5C09E /* Bridge */ = { isa = PBXFileReference; lastKnownFileType = folder; path = Bridge; sourceTree = "<group>"; };
+		966A53ADA555740720518294 /* MeowLingoMark.png */ = { isa = PBXFileReference; lastKnownFileType = image.png; path = MeowLingoMark.png; sourceTree = "<group>"; };
+		983CF5EE76E1E8490E62F80A /* MeowLingo.entitlements */ = { isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MeowLingo.entitlements; sourceTree = "<group>"; };
+		9BC0C2FF32AE53353B86D2B7 /* Sink.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Sink.m; sourceTree = "<group>"; };
+		9C6ADBC6B15B8C825222DFE2 /* build.sh */ = { isa = PBXFileReference; lastKnownFileType = text.script.sh; path = build.sh; sourceTree = "<group>"; };
+		A1EA1AA281EF51EEEF43A6E0 /* Extension.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Extension.m; sourceTree = "<group>"; };
+		A4579C7D497D8E88A2174BC8 /* MeowLingo-4x3.png */ = { isa = PBXFileReference; lastKnownFileType = image.png; path = "MeowLingo-4x3.png"; sourceTree = "<group>"; };
+		A6785397A8B987845F37B35A /* swift.sh */ = { isa = PBXFileReference; lastKnownFileType = text.script.sh; path = swift.sh; sourceTree = "<group>"; };
+		A893BE7A0B10E08EB1F06329 /* CoreMediaIO.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMediaIO.framework; path = System/Library/Frameworks/CoreMediaIO.framework; sourceTree = SDKROOT; };
+		AB25290733EFFCBFF0E71DE6 /* MeowCam.entitlements */ = { isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MeowCam.entitlements; sourceTree = "<group>"; };
+		AB4F451BD7C521414777CB9E /* Provisioned.xcconfig */ = { isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Provisioned.xcconfig; sourceTree = "<group>"; };
+		B26C4E1E2B0A7B34082DABB9 /* PRIVACY.md */ = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PRIVACY.md; sourceTree = "<group>"; };
+		B29D457D8488EBDCBDCC1E27 /* MeowLingo.app */ = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MeowLingo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B491C23925FB7BFA01B677C5 /* Meter.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Meter.swift; sourceTree = "<group>"; };
+		B91EF12602D2226A6187EEA6 /* README.md */ = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		B9BF9401A31C28DFDBC80E4A /* Security.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		C95EA9A37F69501624B1B091 /* Session.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Session.swift; sourceTree = "<group>"; };
+		CB49CD67E770D75ED16642E6 /* CallInput.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CallInput.m; sourceTree = "<group>"; };
+		D7373695E914B3BAC64A0AC6 /* Sink.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Sink.h; sourceTree = "<group>"; };
+		D83DFD07FE6CD5A45990F403 /* MeowLingo-Light.png */ = { isa = PBXFileReference; lastKnownFileType = image.png; path = "MeowLingo-Light.png"; sourceTree = "<group>"; };
+		D9ECF6AD877E2C4DF1E857DC /* QuartzCore.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
+		DC1BBF7D92CFC188CB76120F /* Audio.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Audio.swift; sourceTree = "<group>"; };
+		DD87C16AA4DAF16B038B5A25 /* Conversation.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Conversation.swift; sourceTree = "<group>"; };
+		DDB3ED4D3D94C26E11ED2C98 /* ARCHITECTURE.md */ = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ARCHITECTURE.md; sourceTree = "<group>"; };
+		DEADA2E095983DCE1B8C51F3 /* MeowLingo-Info.plist */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MeowLingo-Info.plist"; sourceTree = "<group>"; };
+		E2BE13FBDC29D9276F9BF0D6 /* MeowLingo.entitlements */ = { isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MeowLingo.entitlements; sourceTree = "<group>"; };
+		E2D07AA30FA34233ABBB06C4 /* VideoToolbox.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = VideoToolbox.framework; path = System/Library/Frameworks/VideoToolbox.framework; sourceTree = SDKROOT; };
+		E9D013AD13317B40F66D0C20 /* Foundation.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		EB96EFDF27DEB891E1229AC9 /* MeowLingo-Dark.png */ = { isa = PBXFileReference; lastKnownFileType = image.png; path = "MeowLingo-Dark.png"; sourceTree = "<group>"; };
+		EC5FB8CA10EA928C0848D63C /* Preferences.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Preferences.swift; sourceTree = "<group>"; };
+		ECBEB72EA62D91D89FA0AEBF /* XCODE.md */ = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = XCODE.md; sourceTree = "<group>"; };
+		ECE9CD1EC36F23A388C85991 /* NOTICES.md */ = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = NOTICES.md; sourceTree = "<group>"; };
+		ED69591F64CCD1C92CCD07EC /* Controls.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
+		EDCF0335E38A690A52EF3EE1 /* views.sh */ = { isa = PBXFileReference; lastKnownFileType = text.script.sh; path = views.sh; sourceTree = "<group>"; };
+		FB585CE86EC074826B429403 /* run.sh */ = { isa = PBXFileReference; lastKnownFileType = text.script.sh; path = run.sh; sourceTree = "<group>"; };
+		FC6537073CC469159A939EF4 /* Native.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Native.swift; sourceTree = "<group>"; };
+		FFA8586CECBA64DE793FA73D /* AVFoundation.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		2B89DB0BDC7DEDAB23074A69 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				52B48BE4CA2CB3F12F9E7930 /* CoreAudio.framework in Frameworks */,
+				859155E60BA4C6E029B03F7D /* CoreMedia.framework in Frameworks */,
+				50C08018914666F7A0933572 /* CoreMediaIO.framework in Frameworks */,
+				468A51E939EAFD0D91196A3F /* CoreVideo.framework in Frameworks */,
+				91EA19ABD06AD6F0F4149E3F /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		34C7FD4C5997D61D2730F18F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8D730BC05C8FC579E7B78481 /* AppKit.framework in Frameworks */,
+				0D651B31598C15948E19E796 /* AVFoundation.framework in Frameworks */,
+				4DC116C5AC92F96C8F0B40B1 /* CoreAudio.framework in Frameworks */,
+				DBC409A2D28A7B1A55FF719F /* CoreGraphics.framework in Frameworks */,
+				3ECFC23E87F78FE246DAA87E /* CoreMedia.framework in Frameworks */,
+				9360023BE8641770B0D99C8D /* CoreMediaIO.framework in Frameworks */,
+				372525476A5656ED5F1BAACE /* CoreVideo.framework in Frameworks */,
+				1C3E86B76153BD462DC4EEE7 /* Foundation.framework in Frameworks */,
+				E787CCD151E98B21FC55F9EB /* Network.framework in Frameworks */,
+				29B0C332FFCA02A71DC93D93 /* QuartzCore.framework in Frameworks */,
+				1A402AA3377BB4FF5D5B2B2E /* Security.framework in Frameworks */,
+				7911EDB240A0FDFDA447A317 /* Speech.framework in Frameworks */,
+				5348EE58945CA2464E3AD1F1 /* SwiftUI.framework in Frameworks */,
+				472C79A30B5B0FE2DD9BCC14 /* SystemExtensions.framework in Frameworks */,
+				29D2C5A059ECAA817E43D693 /* VideoToolbox.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		22477E1ED128C4BB1E3C6061 /* MeowLingo */ = {
+			isa = PBXGroup;
+			children = (
+				E15B77DDDEDF0E60E047F524 /* Sources */,
+				A7CAFD40590F38AA00E2E391 /* Camera */,
+				9647EC517D83A977DDF5C09E /* Bridge */,
+				BE54BC49D56244B7C756790D /* Packaging */,
+				87E8854CC76FE80DE03F8A3A /* Xcode */,
+				398B4CDC125478AF4FE9DFF3 /* Tests */,
+				D41713AB6BB1CD883652F4FF /* Build scripts */,
+				E47F9E120663DF5EFA36D8AB /* Guides */,
+				FCCD918A9A8A2C8C68737549 /* Frameworks */,
+				B582943CEA3C629E4E011872 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		2CF3B8E4B1CAC895C6091AA5 /* Documentation */ = {
+			isa = PBXGroup;
+			children = (
+				EB96EFDF27DEB891E1229AC9 /* MeowLingo-Dark.png */,
+				D83DFD07FE6CD5A45990F403 /* MeowLingo-Light.png */,
+			);
+			path = Documentation;
+			sourceTree = "<group>";
+		};
+		398B4CDC125478AF4FE9DFF3 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				7FC9F132E36A4D0C44A7BB05 /* Bundle.py */,
+				2A399242702E4848616C0AFA /* Engine.js */,
+				FC6537073CC469159A939EF4 /* Native.swift */,
+				36CB72383EC814847B12BF0B /* RESULTS.txt */,
+				67BDC8AD4BC2BE2DF12DDE72 /* Shell.js */,
+				84F96DC16287B170B8369E4E /* Views.swift */,
+				6A35E8EF02F5DDE794FC817F /* native.sh */,
+				6368727F297D7AED972B6B6B /* preflight.py */,
+				FB585CE86EC074826B429403 /* run.sh */,
+				EDCF0335E38A690A52EF3EE1 /* views.sh */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		87E8854CC76FE80DE03F8A3A /* Xcode */ = {
+			isa = PBXGroup;
+			children = (
+				66FE2FE58B73484581971919 /* Canvas.swift */,
+				70E43F2D72CBE4AB10B3817F /* MeowCam-Info.plist */,
+				73136C094CFA4489EFB6B0FB /* MeowCam.entitlements */,
+				4C72744BEDFC68553575C5E6 /* MeowLingo-Info.plist */,
+				983CF5EE76E1E8490E62F80A /* MeowLingo.entitlements */,
+				A0A2D87A9BF26642DB929519 /* Provisioned */,
+				AB4F451BD7C521414777CB9E /* Provisioned.xcconfig */,
+				3A98C21F268740C1E58EAFAD /* Shared.xcconfig */,
+			);
+			path = Xcode;
+			sourceTree = "<group>";
+		};
+		A0A2D87A9BF26642DB929519 /* Provisioned */ = {
+			isa = PBXGroup;
+			children = (
+				AB25290733EFFCBFF0E71DE6 /* MeowCam.entitlements */,
+				DEADA2E095983DCE1B8C51F3 /* MeowLingo-Info.plist */,
+				E2BE13FBDC29D9276F9BF0D6 /* MeowLingo.entitlements */,
+			);
+			path = Provisioned;
+			sourceTree = "<group>";
+		};
+		A7CAFD40590F38AA00E2E391 /* Camera */ = {
+			isa = PBXGroup;
+			children = (
+				A1EA1AA281EF51EEEF43A6E0 /* Extension.m */,
+			);
+			path = Camera;
+			sourceTree = "<group>";
+		};
+		B582943CEA3C629E4E011872 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B29D457D8488EBDCBDCC1E27 /* MeowLingo.app */,
+				3858B0390D1B60A1ABF20D99 /* com.luke.LiveTranslator.Camera.systemextension */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BE54BC49D56244B7C756790D /* Packaging */ = {
+			isa = PBXGroup;
+			children = (
+				6D9B92C616486A817CD85293 /* Icon.m */,
+				A4579C7D497D8E88A2174BC8 /* MeowLingo-4x3.png */,
+				881D596E36F7E1112BD33469 /* MeowLingo.icns */,
+				3251E139995BAD720369E630 /* MeowLingo.iconset */,
+				87D18172900EF73BF8321C46 /* MeowLingo.png */,
+				966A53ADA555740720518294 /* MeowLingoMark.png */,
+				4E5A751BAD5B97F2503FD069 /* Photograph.png */,
+				1FA310AC78CFD3AB6133DEA8 /* metadata.py */,
+				576065875A8C90F1B3866E64 /* refresh-icon.sh */,
+			);
+			path = Packaging;
+			sourceTree = "<group>";
+		};
+		D41713AB6BB1CD883652F4FF /* Build scripts */ = {
+			isa = PBXGroup;
+			children = (
+				9C6ADBC6B15B8C825222DFE2 /* build.sh */,
+				A6785397A8B987845F37B35A /* swift.sh */,
+			);
+			name = "Build scripts";
+			sourceTree = "<group>";
+		};
+		E15B77DDDEDF0E60E047F524 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				95CC78E668276DBE8F417166 /* Interface.swift */,
+				DC1BBF7D92CFC188CB76120F /* Audio.swift */,
+				082DB0D0303E0E6362681C33 /* Bridge.swift */,
+				93B64C32D8C8574BAAB6DDDE /* CallAudio.swift */,
+				3BBBC15F4BBB16E1C49D71DF /* CallInput.h */,
+				CB49CD67E770D75ED16642E6 /* CallInput.m */,
+				ED69591F64CCD1C92CCD07EC /* Controls.swift */,
+				DD87C16AA4DAF16B038B5A25 /* Conversation.swift */,
+				8FA225A71363A8584E49F153 /* Host.h */,
+				012E0A2B70B285A554527E08 /* Languages.swift */,
+				B491C23925FB7BFA01B677C5 /* Meter.swift */,
+				EC5FB8CA10EA928C0848D63C /* Preferences.swift */,
+				C95EA9A37F69501624B1B091 /* Session.swift */,
+				D7373695E914B3BAC64A0AC6 /* Sink.h */,
+				9BC0C2FF32AE53353B86D2B7 /* Sink.m */,
+				0993754D488A97CE1A240928 /* Video.swift */,
+				6BA7CE7276005507EAFC32F0 /* Windows.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		E47F9E120663DF5EFA36D8AB /* Guides */ = {
+			isa = PBXGroup;
+			children = (
+				B91EF12602D2226A6187EEA6 /* README.md */,
+				ECBEB72EA62D91D89FA0AEBF /* XCODE.md */,
+				3AD1B87AC24572F93442E224 /* CAMERA.md */,
+				DDB3ED4D3D94C26E11ED2C98 /* ARCHITECTURE.md */,
+				284A4F9F1CAE1A6BEC43EF06 /* TESTING.md */,
+				B26C4E1E2B0A7B34082DABB9 /* PRIVACY.md */,
+				ECE9CD1EC36F23A388C85991 /* NOTICES.md */,
+				2CF3B8E4B1CAC895C6091AA5 /* Documentation */,
+			);
+			name = Guides;
+			sourceTree = "<group>";
+		};
+		FCCD918A9A8A2C8C68737549 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				383B2227DC3594D2126D1AB7 /* AppKit.framework */,
+				FFA8586CECBA64DE793FA73D /* AVFoundation.framework */,
+				27322C42B1347429B2C7E6E3 /* CoreAudio.framework */,
+				17F294E43491B26A85EC6CDA /* CoreGraphics.framework */,
+				7ED9D9BD1C5B50F64F2D4EC1 /* CoreMedia.framework */,
+				A893BE7A0B10E08EB1F06329 /* CoreMediaIO.framework */,
+				81AE95C7DB94B023D05DDDB5 /* CoreVideo.framework */,
+				E9D013AD13317B40F66D0C20 /* Foundation.framework */,
+				76EE974F3F870E0AC5D3A7CC /* Network.framework */,
+				D9ECF6AD877E2C4DF1E857DC /* QuartzCore.framework */,
+				B9BF9401A31C28DFDBC80E4A /* Security.framework */,
+				65ADA824FC277B6C63FDF919 /* Speech.framework */,
+				69628B347857CE94BA1CA8D3 /* SwiftUI.framework */,
+				8E5063AD7021F8E0EE0870A9 /* SystemExtensions.framework */,
+				E2D07AA30FA34233ABBB06C4 /* VideoToolbox.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0389319709879AFBCDF61076 /* MeowLingo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 177ED4F3793703F67165E44E /* Build configuration list for PBXNativeTarget "MeowLingo" */;
+			buildPhases = (
+				51C9793637E9488C60F6E9C4 /* Sources */,
+				34C7FD4C5997D61D2730F18F /* Frameworks */,
+				68B85EF9AB7E75028F1203C9 /* Resources */,
+				59AE14F3EF86F875A12C3C29 /* Embed System Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5EE172A64A84E0BDD0289644 /* MeowCam */,
+			);
+			name = MeowLingo;
+			productName = MeowLingo;
+			productReference = B29D457D8488EBDCBDCC1E27 /* MeowLingo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7A414456770A1CA49118CBBE /* MeowCam */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EDD24AA2F5BFC348BE4E2628 /* Build configuration list for PBXNativeTarget "MeowCam" */;
+			buildPhases = (
+				C48ECFB4EE5A2D63BA8072A8 /* Sources */,
+				2B89DB0BDC7DEDAB23074A69 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MeowCam;
+			productName = MeowCam;
+			productReference = 3858B0390D1B60A1ABF20D99 /* com.luke.LiveTranslator.Camera.systemextension */;
+			productType = "com.apple.product-type.system-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A451BA341F31C6900A3DECFE /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2730;
+				LastSwiftUpdateCheck = 2730;
+				TargetAttributes = {
+					0389319709879AFBCDF61076 = {
+						CreatedOnToolsVersion = 27.3;
+						ProvisioningStyle = Manual;
+					};
+					7A414456770A1CA49118CBBE = {
+						CreatedOnToolsVersion = 27.3;
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = EBC9280CA2274087FDCD3726 /* Build configuration list for PBXProject "MeowLingo" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 22477E1ED128C4BB1E3C6061 /* MeowLingo */;
+			productRefGroup = B582943CEA3C629E4E011872 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0389319709879AFBCDF61076 /* MeowLingo */,
+				7A414456770A1CA49118CBBE /* MeowCam */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		68B85EF9AB7E75028F1203C9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				539CC2C54F2404024CCB0938 /* Bridge in Resources */,
+				83266CACCC1B3EF09E1F57A3 /* MeowLingo.icns in Resources */,
+				19ADEFE2AB7B409F092BADE3 /* MeowLingoMark.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		51C9793637E9488C60F6E9C4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DD8270F5CA2C181B4E4DEB7A /* Interface.swift in Sources */,
+				B4CE70A2B5643143E7E49020 /* Audio.swift in Sources */,
+				460C7E72B2E6FF131D9F9DA8 /* Bridge.swift in Sources */,
+				341E0EE2DFC2B343A6FE33A0 /* CallAudio.swift in Sources */,
+				E0ADF2A664EC143305B703AC /* CallInput.m in Sources */,
+				D1AF638FA3001F932058B1B4 /* Controls.swift in Sources */,
+				0708710ECF22B41667CE386E /* Conversation.swift in Sources */,
+				A2A984942D8AC3DB7866E64E /* Languages.swift in Sources */,
+				CE0C6DD5694184B832EF941D /* Meter.swift in Sources */,
+				470C3665969CA65E768496BE /* Preferences.swift in Sources */,
+				02E0D1A47AA3C8184E3A01C3 /* Session.swift in Sources */,
+				569424A5FA885D62BF8D5EF0 /* Sink.m in Sources */,
+				2480D2EBD0AC5D78A1B282EF /* Video.swift in Sources */,
+				953DC9890CBC90F0621AA567 /* Windows.swift in Sources */,
+				F4E7079E56F142D30921AF9B /* Canvas.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C48ECFB4EE5A2D63BA8072A8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				239975507FD0A774F029A607 /* Extension.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5EE172A64A84E0BDD0289644 /* MeowCam */ = {
+			isa = PBXTargetDependency;
+			target = 7A414456770A1CA49118CBBE /* MeowCam */;
+			targetProxy = CE2E845F798F91DF66478B23 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2FCED18E64DC5D3ACA367316 /* Provisioned */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AB4F451BD7C521414777CB9E /* Provisioned.xcconfig */;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				GCC_OPTIMIZATION_LEVEL = s;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				ONLY_ACTIVE_ARCH = NO;
+				COPY_PHASE_STRIP = NO;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				ENABLE_TESTABILITY = NO;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+			};
+			name = Provisioned;
+		};
+		36938E572EE168ACEE4B7CD7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 3A98C21F268740C1E58EAFAD /* Shared.xcconfig */;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				GCC_OPTIMIZATION_LEVEL = s;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				ONLY_ACTIVE_ARCH = NO;
+				COPY_PHASE_STRIP = NO;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				ENABLE_TESTABILITY = NO;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+			};
+			name = Release;
+		};
+		64AE5C47045C8D613AFC9226 /* Provisioned */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Xcode/Provisioned/MeowCam.entitlements;
+				PRODUCT_BUNDLE_IDENTIFIER = com.luke.LiveTranslator.Camera;
+				PRODUCT_NAME = "$(PRODUCT_BUNDLE_IDENTIFIER)";
+				INFOPLIST_FILE = "Xcode/MeowCam-Info.plist";
+				SKIP_INSTALL = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_DEBUG_DYLIB = NO;
+				PROVISIONING_PROFILE_SPECIFIER = "$(MEOW_CAMERA_PROFILE)";
+			};
+			name = Provisioned;
+		};
+		916FE7D826BBE88DDA07C4A0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Xcode/MeowCam.entitlements;
+				PRODUCT_BUNDLE_IDENTIFIER = com.luke.LiveTranslator.Camera;
+				PRODUCT_NAME = "$(PRODUCT_BUNDLE_IDENTIFIER)";
+				INFOPLIST_FILE = "Xcode/MeowCam-Info.plist";
+				SKIP_INSTALL = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_DEBUG_DYLIB = NO;
+			};
+			name = Release;
+		};
+		BB9F6B5EF00344796E4E98EF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 3A98C21F268740C1E58EAFAD /* Shared.xcconfig */;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				GCC_OPTIMIZATION_LEVEL = 0;
+				SWIFT_COMPILATION_MODE = singlefile;
+				ONLY_ACTIVE_ARCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				ENABLE_TESTABILITY = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+			};
+			name = Debug;
+		};
+		C0D429DA160DAFA0EC934A05 /* Provisioned */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Xcode/Provisioned/MeowLingo.entitlements;
+				INFOPLIST_FILE = "Xcode/Provisioned/MeowLingo-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = com.luke.LiveTranslator;
+				PRODUCT_NAME = MeowLingo;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/Host.h;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_PREVIEWS = NO;
+				ENABLE_DEBUG_DYLIB = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				SKIP_INSTALL = NO;
+				PROVISIONING_PROFILE_SPECIFIER = "$(MEOW_APP_PROFILE)";
+			};
+			name = Provisioned;
+		};
+		C5B42737D1966005B318ED90 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Xcode/MeowLingo.entitlements;
+				INFOPLIST_FILE = "Xcode/MeowLingo-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = com.luke.LiveTranslator;
+				PRODUCT_NAME = MeowLingo;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/Host.h;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_DEBUG_DYLIB = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				SKIP_INSTALL = NO;
+			};
+			name = Debug;
+		};
+		D5856480B04EB71170657621 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Xcode/MeowCam.entitlements;
+				PRODUCT_BUNDLE_IDENTIFIER = com.luke.LiveTranslator.Camera;
+				PRODUCT_NAME = "$(PRODUCT_BUNDLE_IDENTIFIER)";
+				INFOPLIST_FILE = "Xcode/MeowCam-Info.plist";
+				SKIP_INSTALL = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_DEBUG_DYLIB = NO;
+			};
+			name = Debug;
+		};
+		E838FFBC157A3F90BD47CB9B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Xcode/MeowLingo.entitlements;
+				INFOPLIST_FILE = "Xcode/MeowLingo-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = com.luke.LiveTranslator;
+				PRODUCT_NAME = MeowLingo;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/Host.h;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_PREVIEWS = NO;
+				ENABLE_DEBUG_DYLIB = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				SKIP_INSTALL = NO;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		177ED4F3793703F67165E44E /* Build configuration list for PBXNativeTarget "MeowLingo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C5B42737D1966005B318ED90 /* Debug */,
+				E838FFBC157A3F90BD47CB9B /* Release */,
+				C0D429DA160DAFA0EC934A05 /* Provisioned */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EBC9280CA2274087FDCD3726 /* Build configuration list for PBXProject "MeowLingo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB9F6B5EF00344796E4E98EF /* Debug */,
+				36938E572EE168ACEE4B7CD7 /* Release */,
+				2FCED18E64DC5D3ACA367316 /* Provisioned */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EDD24AA2F5BFC348BE4E2628 /* Build configuration list for PBXNativeTarget "MeowCam" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D5856480B04EB71170657621 /* Debug */,
+				916FE7D826BBE88DDA07C4A0 /* Release */,
+				64AE5C47045C8D613AFC9226 /* Provisioned */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A451BA341F31C6900A3DECFE /* Project object */;
+}

@@ -56,11 +56,17 @@ final class Compositor {
             let font=NSFont(name:style.family,size:size) ?? NSFont.systemFont(ofSize:size,weight:bold ? .semibold:.regular)
             output.append(NSAttributedString(string:text,attributes:[.font:font,.foregroundColor:NSColor(hex:style.ink),.paragraphStyle:p]))
         }
-        if style.bilingual && !original.isEmpty && original != translation {add(String(original.suffix(100))+"\n",style.size*0.68,false)}
-        add(String(translation.suffix(180)),style.size,true)
+        if style.bilingual && !original.isEmpty && original != translation {add(original+"\n",style.size*0.68,false)}
+        add(translation,style.size,true)
         let options:NSString.DrawingOptions=[.usesLineFragmentOrigin,.usesFontLeading]
         let maxW=1110
         let bounds=output.boundingRect(with:NSSize(width:maxW,height:2000),options:options)
+        if bounds.height>301 && style.size>9 {
+            var smaller=style
+            smaller.size=max(9,style.size*0.87)
+            caption(original,translation,smaller)
+            return
+        }
         let w=min(maxW,Int(ceil(bounds.width))+6)+52
         let h=min(335,Int(ceil(bounds.height))+34)
         guard let ctx=context(nil,w,h,w*4) else{return}

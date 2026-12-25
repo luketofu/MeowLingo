@@ -27,6 +27,131 @@ enum PreferencePage:String,CaseIterable,Identifiable {
         }
     }
 }
+enum TranslationAppearance: String, CaseIterable {
+    case floatingCards, classic
+    static let key = "translationAppearance"
+
+    var title: String {
+        self == .floatingCards ? "Floating Cards" : "Classic View"
+    }
+    var detail: String {
+        self == .floatingCards ? "Scroll back through each phrase." : "Follow the current phrase in place."
+    }
+}
+
+// Both windows observe this object directly. A presentation change never
+// publishes a Session update or triggers a capture preference observer.
+@MainActor final class TranslationAppearanceStore: ObservableObject {
+    private let defaults: UserDefaults
+    @Published private(set) var selection: TranslationAppearance
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        selection = defaults.string(forKey: TranslationAppearance.key)
+            .flatMap(TranslationAppearance.init(rawValue:)) ?? .floatingCards
+    }
+
+    func select(_ mode: TranslationAppearance) {
+        guard selection != mode else { return }
+        selection = mode
+        defaults.set(mode.rawValue, forKey: TranslationAppearance.key)
+    }
+}
+
+// Fixed examples keep private conversations out of the Settings window.
+private struct TranslationThumbnail: View {
+    let mode: TranslationAppearance
+
+    var body: some View {
+        Group {
+            switch mode {
+            case .floatingCards:
+                VStack(spacing: 6) {
+                    phrase("好久不见。", "It’s been a while.", active: false)
+                    phrase("你好吗？", "How are you?", active: true)
+                }
+                .padding(10)
+            case .classic:
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Mandarin · Original").font(.caption).foregroundStyle(.secondary)
+                    Text("你好吗？").font(.system(size: 13))
+                    Spacer(minLength: 6)
+                    Text("English · Translation").font(.caption).foregroundStyle(.secondary)
+                    Text("It’s been a while.").font(.caption).foregroundStyle(.secondary)
+                    Text("How are you?").font(.system(size: 14, weight: .medium))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+            }
+        }
+        .frame(maxWidth: .infinity).frame(height: 122)
+        .background(Color(nsColor: .textBackgroundColor).opacity(0.72))
+        .accessibilityHidden(true)
+    }
+
+    private func phrase(_ original: String, _ translated: String, active: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        return HStack(alignment: .top, spacing: 7) {
+            Image(systemName: "waveform").foregroundStyle(.blue).font(.caption)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(original).font(.caption).foregroundStyle(.secondary)
+                Text(translated).font(.system(size: 12, weight: .medium))
+            }
+            Spacer(minLength: 0)
+            Text("4:21").font(.system(size: 10)).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 9).frame(height: 47)
+        .background(active ? Color.blue.opacity(0.10) : Color.primary.opacity(0.05), in: shape)
+        .overlay(shape.strokeBorder(.blue.opacity(active ? 0.52 : 0), lineWidth: 1))
+    }
+}
+
+struct TranslationAppearancePicker: View {
+    @ObservedObject var store: TranslationAppearanceStore
+
+    var body: some View {
+        // Read selection in the parent body so both labels update in one pass.
+        let selection = store.selection
+        HStack(alignment: .top, spacing: 16) {
+            option(.floatingCards, selected: selection == .floatingCards)
+            option(.classic, selected: selection == .classic)
+        }
+        .padding(.vertical, 4)
+        .animation(Motion.fade, value: selection)
+    }
+
+    private func option(_ mode: TranslationAppearance, selected: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        return Button {
+            store.select(mode)
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                TranslationThumbnail(mode: mode)
+                    .clipShape(shape)
+                    .overlay(shape.strokeBorder(selected ? Color.blue : Color.primary.opacity(0.16),
+                                                lineWidth: selected ? 2.5 : 1))
+                    .allowsHitTesting(false)
+                    .padding(.bottom, 3)
+                HStack(spacing: 6) {
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(selected ? Color.blue : Color.secondary)
+                        .font(.system(size: 15, weight: .medium))
+                    Text(mode.title).font(.body.weight(.medium))
+                }
+                Text(mode.detail).font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(Touch(radius: 13))
+        .accessibilityLabel(mode.title)
+        .accessibilityHint(mode.detail)
+        .accessibilityIdentifier("translationAppearance." + mode.rawValue)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
 struct CaptionSize:View {
     @ObservedObject var session:Session
     var body:some View {
@@ -65,13 +190,28 @@ struct PreferencesView:View{
     @AppStorage("languageChoices") var languageData=Data()
     @Environment(\.openWindow) private var open
     @ViewState private var confirm=false
+    @ViewState private var showCaptureDiagnostics=false
     private static let fonts=NSFontManager.shared.availableFontFamilies.sorted()
     private func color(_ field:WritableKeyPath<CaptionStyle,String>)->Binding<Color>{
         Binding(get:{Color(nsColor:NSColor(hex:session.prefs.style[keyPath:field]))},set:{session.prefs.style[keyPath:field]=NSColor($0).hex})
     }
+    private var sidebarSelection: Binding<PreferencePage?> {
+        Binding(
+            get: { session.section },
+            set: { page in
+                guard let page else { return }
+                // List can write its selection while SwiftUI is updating the sidebar.
+                Task { @MainActor in
+                    guard session.section != page else { return }
+                    session.section = page
+                }
+            }
+        )
+    }
+
     var body:some View {
         NavigationSplitView{
-            List(PreferencePage.allCases,selection:Binding<PreferencePage?>(get:{session.section},set:{if let page=$0{session.section=page}})){page in
+            List(PreferencePage.allCases, selection: sidebarSelection) { page in
                 HStack(spacing:9){
                     Image(systemName:page.icon).font(.system(size:13,weight:.medium)).foregroundStyle(.white)
                         .frame(width:23,height:23).background(page.color,in:RoundedRectangle(cornerRadius:6))
@@ -107,6 +247,7 @@ struct PreferencesView:View{
                 }.pickerStyle(.segmented).labelsHidden()
                 Text("System follows the appearance of your Mac.").foregroundStyle(.secondary)
             }
+            Section("Translation Appearance") { TranslationAppearancePicker(store: session.translationAppearance) }
             Section("Conversation"){Toggle("Larger conversation text",isOn:$large);Toggle("Show audio waveforms",isOn:showMeters)}
         case .languages:
             Section("Conversation"){
@@ -124,7 +265,44 @@ struct PreferencesView:View{
             }
             Section("Caller"){
                 DevicePicker(session:session,kind:.caller)
-                Text("Choose the app carrying your call. All system audio also includes notifications and media. Use headphones to keep the two voices separate.").foregroundStyle(.secondary)
+                Text("Only the selected app’s output is captured. All system audio also includes notifications and media.").foregroundStyle(.secondary)
+                HStack {
+                    if session.running {
+                        Button("Retry caller audio"){session.retryCaller()}.disabled(!session.prepared || session.prefs.call=="off")
+                        Spacer()
+                        Text(session.lanes["in"]?.status ?? "").foregroundStyle(.secondary)
+                    } else {
+                        Button(session.checkingAudio ? "Stop check":"Check audio"){
+                            if session.checkingAudio{session.cancelCheck()}else{session.testAudio()}
+                        }.disabled(session.prefs.call=="off")
+                        if session.checkingAudio {ProgressView().controlSize(.small)}
+                        Text("Checks for sound without transcribing.").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if !session.audioCheckMessage.isEmpty {Text(session.audioCheckMessage).textSelection(.enabled)}
+            }.onAppear{session.refreshCaptureID()}.onDisappear{if session.checkingAudio{session.cancelCheck()}}
+            Section("System audio access"){
+                Button("Open Privacy & Security"){
+                    if let url=URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"){
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+                Text("Allow MeowLingo under Screen & System Audio Recording. Audio-only access is sufficient.").foregroundStyle(.secondary)
+                if let id=session.captureID {
+                    DisclosureGroup(isExpanded:$showCaptureDiagnostics){
+                        LabeledContent("App",value:id.bundle).textSelection(.enabled)
+                        LabeledContent("Signing",value:id.label)
+                        LabeledContent("Capture process",value:id.validHost ? "MeowLingo · PID "+String(getpid()):"Wrong host")
+                        LabeledContent("Screen preflight",value:id.screen ? "Allowed":"Not granted · optional")
+                        Text(id.hint).foregroundStyle(.secondary)
+                        Text(Bundle.main.bundleURL.path).font(.caption).textSelection(.enabled)
+                        Button("Recheck permissions"){session.refreshCaptureID()}
+                    } label: {
+                        Text("Capture diagnostics")
+                            .contentShape(Rectangle())
+                            .onTapGesture {withAnimation(Motion.fade){showCaptureDiagnostics.toggle()}}
+                    }
+                }
             }
             Button("Refresh devices"){session.reload()}
             Text("Changing audio sources restarts a live session.").foregroundStyle(.secondary)

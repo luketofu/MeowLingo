@@ -1,0 +1,11 @@
+#include "Shared.xcconfig"
+
+// Used only for the Provisioned configuration. Keep local choices untracked.
+// Supply MEOW_TEAM_ID, MEOW_APP_PROFILE and MEOW_CAMERA_PROFILE.
+#include? "Signing.local.xcconfig"
+DEVELOPMENT_TEAM = $(MEOW_TEAM_ID)
+MEOW_GROUP_PREFIX = $(DEVELOPMENT_TEAM)
+CODE_SIGN_IDENTITY = Developer ID Application
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO
+ENABLE_HARDENED_RUNTIME = YES
+OTHER_CODE_SIGN_FLAGS = $(inherited) --timestamp

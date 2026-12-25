@@ -16,10 +16,16 @@ assert not meta.get('LSUIElement') and not meta.get('LSBackgroundOnly')
 assert meta['NSHumanReadableCopyright']=='Made by Luke'
 assert all(meta['NS'+key+'UsageDescription'] for key in ['Camera','Microphone','AudioCapture','SpeechRecognition','SystemExtension'])
 binary=contents/'MacOS'/meta['CFBundleExecutable']
-libs=subprocess.check_output(['otool','-L',str(binary)],text=True)
-for fw in ['SwiftUI','AppKit','AVFoundation','Speech','ScreenCaptureKit','CoreMediaIO']:
+# Xcode's preview-enabled Debug executable loads the application code from
+# this adjacent library. Release and the shell build are single executables.
+debug_library=binary.with_suffix('.debug.dylib')
+implementation=debug_library if debug_library.is_file() else binary
+assert binary.is_file() and binary.stat().st_mode & 0o111
+libs=subprocess.check_output(['otool','-L',str(implementation)],text=True)
+for fw in ['SwiftUI','AppKit','AVFoundation','Speech','CoreAudio','CoreMediaIO']:
     assert '/'+fw+'.framework/' in libs,fw
-assert '/WebKit.framework/' not in libs
+assert '/WebKit.framework/' not in libs and '/ScreenCaptureKit.framework/' not in libs
+assert b'AudioHardwareCreateProcessTap' in implementation.read_bytes() and b'CGPreflightScreenCaptureAccess' in implementation.read_bytes()
 res=contents/'Resources'
 assert not (res/'web').exists() and not (res/'server.py').exists()
 for name in ['index.html','queue.js','engine.js','meowlingo.png']:

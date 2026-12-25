@@ -9,5 +9,6 @@ if [[ $# == 1 ]]; then
     output="$(cd "$1" && pwd)"
 fi
 clang -mmacosx-version-min=26.0 -fobjc-arc -O2 -c Sources/Sink.m -o "$dir/Sink.o"
-./swift.sh -D UI_CHECK -import-objc-header Sources/Sink.h Sources/*.swift Tests/Views.swift "$dir/Sink.o" -framework CoreMediaIO -o "$dir/MeowLingoViewCheck"
+clang -mmacosx-version-min=26.0 -fobjc-arc -O2 -c Sources/CallInput.m -o "$dir/CallInput.o"
+./swift.sh -D UI_CHECK -import-objc-header Sources/Host.h Sources/*.swift Tests/Views.swift "$dir/Sink.o" "$dir/CallInput.o" -framework CoreMediaIO -o "$dir/MeowLingoViewCheck"
 "$dir/MeowLingoViewCheck" "$output"

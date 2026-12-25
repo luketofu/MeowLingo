@@ -88,7 +88,7 @@ extension Session {
         guard prefs.call != id else{return}
         if id != "off" {UserDefaults.standard.set(id,forKey:"lastIncoming")}
         else if prefs.call != "off" {UserDefaults.standard.set(prefs.call,forKey:"lastIncoming")}
-        prefs.call=id;restart()
+        cancelCheck();prefs.call=id;restart()
     }
     var incoming:Binding<Bool> {
         Binding(get:{self.prefs.call != "off"},set:{on in

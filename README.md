@@ -2,9 +2,9 @@
   <img src="Packaging/MeowLingoMark.png" alt="MeowLingo cat" width="112" height="112">
   <h1>MeowLingo</h1>
   <p><em>Speak freely. Understand everyone.</em></p>
-  <!-- RELEASE URL PLACEHOLDER. Replace YOUR_GITHUB_USERNAME with the repository owner. Attach MeowLingo.zip to the latest published release. -->
+  <!-- Attach MeowLingo.zip to the GitHub release. -->
   <a href="https://github.com/luketofu/MeowLingo/releases/latest/download/MeowLingo.zip"><img src="Packaging/Download-macOS.svg" width="242" height="48" alt="Download for macOS"></a>
-  <p><sub>Apple Silicon · macOS 26 or later · Version 2.2.2</sub></p>
+  <p><sub>Apple Silicon · macOS 26 or later · Version 2.2.3 · Build 6</sub></p>
 </div>
 
 MeowLingo puts translated captions beside your video call. Speak or type in your language, and read the translation in the **You** panel. Choose a calling app to follow the other person in the **Caller** panel or in a private floating window.
@@ -19,9 +19,15 @@ This is a **free, experimental hobby project** I made for fun. There are no acco
 2. Open MeowLingo from Finder, Spotlight, or the Dock. Choose **You speak** and **Caller speaks**.
 3. Press **Start translation**. The native app uses Google Chrome’s on-device Translator API in a companion tab. Keep that tab open. If Chrome asks, click **Prepare language packs**.
 4. Speak, or type a caption and press Return. To try it without recording devices, turn off the microphone and camera before starting.
-5. To follow a call, select **Choose incoming audio** and pick the calling app. Wear headphones to reduce echo. Ask the other person before transcribing.
+5. To follow a call, open **Caller** and pick the calling app. Use **Settings → Audio → Check audio** to test the signal without transcribing. Wear headphones to reduce echo. Ask the other person before transcribing.
 
 ![English input translated to Mandarin in the native app](screenshots/live-translation.png)
+
+## Translation Appearance
+
+In **Settings → Appearance → Translation Appearance**, choose **Floating Cards** (the default) or **Classic View**. The choice applies to both speakers and survives relaunch. Switch while translating without losing a draft or restarting capture.
+
+Scroll through each speaker’s cards independently. **Latest** returns to the newest phrase. **Conversation history** shows completed phrases from both speakers in order. Stop keeps the conversation in memory for review. Starting a fresh session or quitting clears it.
 
 ## What you need
 
@@ -29,7 +35,7 @@ This is a **free, experimental hobby project** I made for fun. There are no acco
 - Desktop Google Chrome 138 or later with the built-in Translator API available for your language pair. The first use may require internet access for language packs.
 - Microphone and camera permissions for the inputs you choose. macOS uses the Screen & System Audio Recording permission for incoming audio.
 
-Apple Speech handles transcription on your Mac. Chrome receives text for translation. MeowLingo saves preferences locally and keeps no recording or conversation history. [Privacy details](PRIVACY.md)
+Apple Speech handles transcription on your Mac. Chrome receives text for translation. MeowLingo saves preferences locally and does not write recordings or conversation history to disk. [Privacy details](PRIVACY.md)
 
 ## Camera and private subtitles
 
@@ -56,7 +62,7 @@ Open **Conversation → Open clean video window** with the camera active. Share 
 
 ## Tested and experimental features
 
-The native window, actual English and Mandarin typed translations in both directions, microphone startup, camera preview and translated video captions were checked on Apple Silicon. The preview reported 30 fps during a short test. Spoken recognition accuracy, sustained performance, incoming call audio and external virtual camera output still need live testing. [Test notes](TESTING.md)
+In 2.2.2, the native window, actual English and Mandarin typed translations in both directions, microphone startup, camera preview and translated video captions were checked on Apple Silicon. The preview reported 30 fps during a short test. Spoken recognition accuracy, sustained performance, incoming call audio and external virtual camera output still need live testing. [Test notes](TESTING.md)
 
 ### macOS security
 
@@ -72,6 +78,6 @@ chmod +x build.sh swift.sh Packaging/refresh-icon.sh Tests/*.sh
 open dist/MeowLingo.app
 ```
 
-No package manager is required. [Full instructions](INSTALL.md) · [How it works](ARCHITECTURE.md) · [Changes](CHANGELOG.md) · [Credits and notices](NOTICES.md)
+No package manager is required. [Xcode project](XCODE.md) · [Full instructions](INSTALL.md) · [How it works](ARCHITECTURE.md) · [Changes](CHANGELOG.md) · [Credits and notices](NOTICES.md)
 
 **Made by Luke.**

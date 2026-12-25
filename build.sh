@@ -15,7 +15,8 @@ cp -R Bridge "$app/Contents/Resources/"
 cp Packaging/MeowLingo.icns Packaging/MeowLingoMark.png "$app/Contents/Resources/"
 clang -arch arm64 -mmacosx-version-min=26.0 -fobjc-arc -O2 Camera/Extension.m -framework Foundation -framework CoreMediaIO -framework CoreVideo -framework CoreMedia -o "$ext/Contents/MacOS/$id"
 clang -arch arm64 -mmacosx-version-min=26.0 -fobjc-arc -O2 -c Sources/Sink.m -o "$tmp/Sink.o"
-./swift.sh -O -import-objc-header Sources/Sink.h Sources/*.swift "$tmp/Sink.o" -framework CoreMediaIO -o "$app/Contents/MacOS/MeowLingo"
+clang -arch arm64 -mmacosx-version-min=26.0 -fobjc-arc -O2 -c Sources/CallInput.m -o "$tmp/CallInput.o"
+./swift.sh -O -import-objc-header Sources/Host.h Sources/*.swift "$tmp/Sink.o" "$tmp/CallInput.o" -framework CoreMediaIO -o "$app/Contents/MacOS/MeowLingo"
 if [[ "$team" = LOCAL ]]; then
     codesign --force --sign - "$ext"
     codesign --force --sign - "$app"
@@ -27,10 +28,18 @@ else
     codesign --force --timestamp --options runtime --sign "$SIGN_IDENTITY" --entitlements "$tmp/app.entitlements" "$app"
 fi
 codesign --verify --strict --deep "$app"
-dest="dist/MeowLingo.app"
+dest="${OUTPUT_DIR:-dist}/MeowLingo.app"
+mkdir -p "$(dirname "$dest")"
 if [[ -e "$dest" ]]; then mv "$dest" "$tmp/previous.app";fi
 mv "$app" "$dest"
 echo "Built $dest"
-# Finder can add display metadata during the final move on managed volumes.
-xattr -d com.apple.FinderInfo "$dest" 2>/dev/null || true
-codesign --verify --deep --strict "$dest"
+# File Provider adds FinderInfo to packages in synced Documents/Desktop.
+# Verify the installed bytes as well as a strict copy free of sync metadata.
+codesign --verify --deep "$dest"
+if ! codesign --verify --deep --strict "$dest" 2>"$tmp/strict.log"; then
+    grep -q 'resource fork, Finder information' "$tmp/strict.log" || { cat "$tmp/strict.log" >&2; exit 1; }
+    ditto --noextattr --norsrc "$dest" "$app"
+    diff -qr "$dest" "$app"
+    codesign --verify --deep --strict "$app"
+    echo "Finder metadata detected. Verified an identical, metadata-free copy."
+fi

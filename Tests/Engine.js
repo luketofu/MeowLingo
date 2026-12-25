@@ -37,6 +37,12 @@ async function run(){
  test('stop discards late reply',captions().length===2);
  await duplex.configure({...config,session:'B'});
  test('warm restart reuses both models',setups===2);
+ duplex.handle({side:'out',text:'retry',session:'B',n:1,final:true});
+ duplex.handle({side:'out',text:'retry',session:'B',n:1,final:true});
+ releases.retry();await wait();
+ const once=captions().length;
+ duplex.handle({side:'out',text:'retry',session:'B',n:1,final:true});
+ test('retry replays a lost report without duplicate translation',calls.filter(t=>t==='retry').length===1 && captions().length===once+1 && captions().at(-1).text==='zh retry');
  const broken=new Duplex(new Models(undefined),m=>messages.push(m));
  await broken.configure(config);
  test('no substitute engine when Chrome missing',messages.at(-1).state==='error');

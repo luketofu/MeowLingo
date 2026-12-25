@@ -58,6 +58,7 @@ struct Studio:View {
     @ObservedObject var session:Session
     @AppStorage("introduced") private var introduced=false
     @ViewState private var expanded=false
+    @ViewState private var showHistory=false
     @Environment(\.openSettings) var settings
     @Environment(\.colorScheme) var scheme
     var body:some View{
@@ -68,6 +69,10 @@ struct Studio:View {
                     Text(session.notice).textSelection(.enabled)
                     Spacer()
                     if session.running && !session.prepared{Button("Reopen Chrome"){session.reconnect()}}
+                    if session.hasCallerNotice {
+                        Button("Audio settings"){session.section = .audio;settings()}
+                        Button("Retry"){session.retryCaller()}.disabled(!session.prepared)
+                    }
                     Tool("Dismiss","xmark"){session.notice=""}
                 }.padding(.horizontal,12).padding(.vertical,5).background(.orange.opacity(0.10),in:RoundedRectangle(cornerRadius:12)).padding(.horizontal,18)
             }
@@ -80,6 +85,11 @@ struct Studio:View {
                 Connection(session:session)
             }.sharedBackgroundVisibility(.hidden)
             ToolbarItemGroup(placement:.primaryAction){
+                Button {showHistory.toggle()} label: {
+                    Label("Conversation history",systemImage:"clock.arrow.circlepath")
+                }
+                .help("Conversation history")
+                .popover(isPresented:$showHistory) {ConversationHistory(session:session)}
                 Button{session.prefs.floating.toggle()}label:{
                     Label("Floating subtitles",systemImage:session.prefs.floating ? "captions.bubble.fill":"captions.bubble")
                         .foregroundStyle(session.prefs.floating ? Color.accentColor:Color.primary)

@@ -1,4 +1,4 @@
-# Testing MeowLingo 2.2.2
+# Testing MeowLingo
 
 Run these commands from the repository root on an Apple Silicon Mac with the Apple Command Line Tools installed.
 
@@ -11,9 +11,34 @@ python3 Tests/Bundle.py
 
 The native tests use in-memory frames and audio buffers. The JavaScriptCore tests substitute controllable models to check ordering, cancellation and caching. They cannot establish whether Chrome supports a language pair. The separate live check below exercises the actual Chrome service.
 
-To save test views for visual review, pass a new directory to `./Tests/views.sh`. The README screenshots were captured separately from the running native app. The translation examples use typed sample sentences. The camera image is blurred for privacy, with the original bilingual captions and controls visible. The Camera settings screenshot shows the signing requirement on this build.
+To save views for visual review, pass a new directory to `./Tests/views.sh`. The view tests use example content. The README retains earlier release screenshots, including a blurred camera preview.
 
-## Results from the Apple Silicon build
+## Translation Appearance
+
+Open **Settings → Appearance → Translation Appearance**. A new installation starts in **Floating Cards**. The two thumbnails use fixed example text to keep live conversations private.
+
+1. Start translation and send a caption. Leave a second caption unsent.
+2. Select **Classic View**. Check that both You and Caller show the original text containers, the draft remains editable and the session stays Live.
+3. Submit the draft. Switch back to **Floating Cards** and check that both translations appear in order. The history button should show the same completed phrases throughout.
+4. Choose **Classic View**, quit and relaunch. Check the selected thumbnail and both panels. Switch back to **Floating Cards** to restore the default.
+5. Repeat with System, Light and Dark selected. Alternate clicks on the thumbnails, titles, checkmarks and descriptions. Exactly one option should be selected after each click. Close and reopen Settings to confirm it matches both speakers.
+6. Scroll to an earlier phrase, receive another caption and switch to Classic and back. Resize the window until all the cards fit, then shrink it. Check that your reading position survives and **Latest** returns to the bottom.
+7. In an authorized test call with headphones, enable both audio sources and monitor MeowCam in a second app. Switch ten times while both participants speak. Check the audio meters, frame continuity, translation times and history. A local ad hoc build cannot register the camera extension.
+
+`./Tests/views.sh` renders the selector and the conversation simultaneously with two in-flight translations. It checks both directions, 100 repeated preference changes, view resizing, late captions, object lifetimes and redundant frame updates. It uses isolated appearance preferences and replayed input. Hardware, permission prompts and virtual camera registration require a separate call test.
+
+## Translation cards
+
+Open the MeowLingo scheme in Xcode and run on My Mac. You and Caller each have their own scrolling feed. The blue border marks the active speech segment. A completed segment may still be waiting for a translation.
+
+- Run `./Tests/run.sh` for timed English and Mandarin recognition replays, including punctuation, pauses, overlapping ranges, changing word boundaries and a five-minute growing result.
+- Run `./Tests/views.sh build/card-renders` for the native session and SwiftUI checks. The ten-minute uninterrupted replay feeds 2,400 words while delaying the first translation, then checks order, identity, duplicate replies and the final text of every card. It also checks interruption recovery and empty replies.
+- In a live call, scroll up in Caller while You continues updating. Confirm that new caller cards leave your reading position unchanged. Select **Latest** and check the next card. Let video subtitles expire and confirm that the cards remain visible. Stop, review history and start a fresh session to confirm both feeds clear.
+- After a companion interruption, restart with the same language pair. Completed cards should remain and unfinished cards should resume. A language change must never translate an old card using a new pair.
+
+The replays use timestamps and controlled replies. Measure speech recognition accuracy and call latency separately with live audio.
+
+## Earlier Apple Silicon build results (2.2.2)
 
 | Check | Observed |
 | --- | --- |

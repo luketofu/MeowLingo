@@ -106,9 +106,9 @@ private struct FloatingContent:View {
         ZStack{
             RoundedRectangle(cornerRadius:20).fill(Color(nsColor:NSColor(hex:s.background)).opacity(solid ? 1:alpha<0 ? s.opacity:alpha))
             VStack(spacing:4){
-                if both {Text(text.source).font(font(s.family,size*0.70)).opacity(0.87).lineLimit(2)}
-                Text(mode=="Original" ? text.source:text.target).font(font(s.family,size)).fontWeight(.semibold).lineLimit(4).layoutPriority(1)
-            }.minimumScaleFactor(0.5).multilineTextAlignment(.center).truncationMode(.head)
+                if both {Text(text.source).font(font(s.family,size*0.70)).opacity(0.87)}
+                Text(mode=="Original" ? text.source:text.target).font(font(s.family,size)).fontWeight(.semibold)
+            }.minimumScaleFactor(0.35).multilineTextAlignment(.center)
                 .foregroundStyle(Color(nsColor:NSColor(hex:s.ink))).shadow(color:.black.opacity(0.65),radius:2,y:1)
                 .padding(.horizontal,26).padding(.vertical,10)
                 .contentTransition(Motion.reduced ? .identity:.opacity)

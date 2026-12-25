@@ -28,3 +28,8 @@ __pycache__/
 # Prebuilt application and manual release notes
 /Release/
 /UPLOAD.txt
+
+/DerivedData/
+/Xcode/Signing.local.xcconfig
+*.xcresult/
+*.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings

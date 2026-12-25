@@ -7,7 +7,7 @@ app_id='com.luke.LiveTranslator'
 ext_id=app_id+'.Camera'
 def info(identifier,name,exe,kind):
     return dict(CFBundleIdentifier=identifier,CFBundleDisplayName=name,CFBundleName=name,
-                CFBundleExecutable=exe,CFBundleShortVersionString='2.2.2',CFBundleVersion=os.environ.get('BUILD_NUMBER','5'),
+                CFBundleExecutable=exe,CFBundleShortVersionString='2.2.3',CFBundleVersion=os.environ.get('BUILD_NUMBER','6'),
                 CFBundlePackageType=kind,LSMinimumSystemVersion='26.0',CFBundleInfoDictionaryVersion='6.0',
                 NSHumanReadableCopyright='Made by Luke')
 def save(file,d):
@@ -17,7 +17,7 @@ app.update(CFBundleGetInfoString='Speak freely. Understand everyone. Made by Luk
            LSApplicationCategoryType='public.app-category.utilities',
            NSCameraUsageDescription='Show the selected camera and compose translated subtitles.',
            NSMicrophoneUsageDescription='Recognize your voice locally for outgoing captions.',
-           NSAudioCaptureUsageDescription='Recognize call audio for private incoming captions.',
+           NSAudioCaptureUsageDescription='Capture audio from your selected calling app or system audio for on-device captions. No screen images or recordings are saved.',
            NSSpeechRecognitionUsageDescription='Transcribe the selected audio on this Mac.',
            NSSystemExtensionUsageDescription='Enable the MeowCam video device for calls.',
            NSCameraUseContinuityCameraDeviceType=True,NSHighResolutionCapable=True,

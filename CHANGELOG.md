@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.3 · Build 6
+
+- Choose Floating Cards or Classic View for both speakers in Settings → Appearance. Switch during a session and keep your draft, reading position and history.
+- Review completed phrases in memory. Follow long speech in separate scrolling feeds and return to the newest card with Latest.
+- Improve phrase boundaries, repeated speech handling, late translations and recovery after a lost reply.
+- Capture a calling app or all system audio with Core Audio process taps. Check the signal, follow helper processes and retry caller capture.
+- Scale longer video and floating subtitles to fit more text.
+- Add a shared Xcode project and schemes for MeowLingo and MeowCam alongside the command-line build.
+
 ## 2.2.2 · Native macOS
 
 - Renamed the app MeowLingo and its Core Media I/O extension MeowCam.
