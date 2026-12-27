@@ -27,8 +27,10 @@ final class Compositor {
     let width=1280,height=720
     private var pool:CVPixelBufferPool?
     private var transfer:VTPixelTransferSession?
-    private var overlay:CGImage?
+    private(set) var overlay:CGImage?
     private var overlayY=38
+    private var fading:(image:CGImage?, y:Int, start:Double)?
+    static let transitionDuration=0.14
     private var desc:CMVideoFormatDescription?
     private let space=CGColorSpaceCreateDeviceRGB()
     init(useSurface:Bool=true) {
@@ -46,7 +48,12 @@ final class Compositor {
         CGContext(data:data,width:w,height:h,bitsPerComponent:8,bytesPerRow:stride,space:space,bitmapInfo:CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
     }
     // Re-rasterize only when text or style changes, including CJK font fallback.
-    func caption(_ original:String,_ translation:String,_ style:CaptionStyle) {
+    func caption(_ original:String,_ translation:String,_ style:CaptionStyle,animated:Bool=false) {
+        let prior=overlay, y=overlayY
+        rasterize(original,translation,style)
+        fading=animated ? (prior,y,clockNow()):nil
+    }
+    private func rasterize(_ original:String,_ translation:String,_ style:CaptionStyle) {
         overlay=nil
         guard !translation.isEmpty else{return}
         let p=NSMutableParagraphStyle()
@@ -64,7 +71,7 @@ final class Compositor {
         if bounds.height>301 && style.size>9 {
             var smaller=style
             smaller.size=max(9,style.size*0.87)
-            caption(original,translation,smaller)
+            rasterize(original,translation,smaller)
             return
         }
         let w=min(maxW,Int(ceil(bounds.width))+6)+52
@@ -85,7 +92,7 @@ final class Compositor {
         default: overlayY=38
         }
     }
-    func frame(_ source:CVPixelBuffer)->CMSampleBuffer? {
+    func frame(_ source:CVPixelBuffer,at now:Double=clockNow())->CMSampleBuffer? {
         guard let pool else{return nil}
         var dest:CVPixelBuffer?
         let cap=[kCVPixelBufferPoolAllocationThresholdKey:10] as CFDictionary
@@ -104,8 +111,19 @@ final class Compositor {
             else{for y in 0..<height{memcpy(ptr+y*row,src+y*stride,4*width)}}
             CVPixelBufferUnlockBaseAddress(source,.readOnly)
         }
-        if let overlay,let ctx=context(ptr,width,height,row){
-            ctx.draw(overlay,in:CGRect(x:(width-overlay.width)/2,y:overlayY,width:overlay.width,height:overlay.height))
+        if overlay != nil || fading != nil,let ctx=context(ptr,width,height,row){
+            func draw(_ image:CGImage,_ y:Int,_ opacity:CGFloat) {
+                ctx.setAlpha(opacity)
+                ctx.draw(image,in:CGRect(x:(width-image.width)/2,y:y,width:image.width,height:image.height))
+            }
+            var opacity=1.0
+            if let fade=fading {
+                let t=min(1,max(0,(now-fade.start)/Self.transitionDuration))
+                opacity=t*t*(3-2*t)
+                if t>=1 {fading=nil}
+                else if let previous=fade.image {draw(previous,fade.y,1-opacity)}
+            }
+            if let overlay {draw(overlay,overlayY,opacity)}
         }
         CVPixelBufferUnlockBaseAddress(dest,[])
         if desc==nil {CMVideoFormatDescriptionCreateForImageBuffer(allocator:nil,imageBuffer:dest,formatDescriptionOut:&desc)}
@@ -197,8 +215,8 @@ final class Video:NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unche
         firstFrame=nil
     }
     func stop(){queue.async{[self] in serial+=1;shutdown();composer.caption("","",CaptionStyle());notify("Camera off",false,false)}}
-    func caption(_ a:String,_ b:String,_ style:CaptionStyle,since:Double?=nil){
-        queue.async{[self] in composer.caption(a,b,style);firstFrame=since}
+    func caption(_ a:String,_ b:String,_ style:CaptionStyle,since:Double?=nil,animated:Bool=false){
+        queue.async{[self] in composer.caption(a,b,style,animated:animated);firstFrame=since}
     }
     func setVirtual(_ value:Bool){queue.async{[self] in enabled=value;lastAttempt=0;if !value{sink.disconnect();connected=false;if capture != nil{notify("Preview active",true,false)}}}}
     func captureOutput(_ output:AVCaptureOutput,didOutput sample:CMSampleBuffer,from connection:AVCaptureConnection){
