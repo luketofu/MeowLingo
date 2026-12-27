@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 import AppKit
 
 // Offscreen checks only. No device capture, Chrome session or live call.
@@ -15,7 +16,8 @@ import AppKit
         replay.running=true
         replay.prepared=true
         func submit(_ side:String,_ text:String) {
-            replay.accept(side,Phrase(text:text,final:true,audioEnd:nil))
+            if side=="out" {replay.entry=text;replay.post()}
+            else {replay.accept(side,Phrase(text:text,final:true,audioEnd:nil));replay.finishUtterance(side)}
         }
         func reply(_ side:String,_ revision:Int,_ text:String) {
             replay.relay.onMessage?(["session":"","side":side,"kind":"caption","n":revision,"text":text])
@@ -27,7 +29,9 @@ import AppKit
         reply("out",1,"第一")
         reply("out",1,"stale")
         precondition(replay.lanes["out"]?.previous=="第一" && replay.lanes["out"]?.translated=="")
+        precondition(replay.outgoingSubtitles.visible?.translation=="第一")
         reply("out",2,"第二")
+        precondition(replay.outgoingSubtitles.visible?.translation=="第一")
         precondition(replay.history.map(\.translation)==["第一","hello","第二"])
         precondition(replay.lanes["out"]?.translated=="第二")
         replay.stop()
@@ -41,6 +45,7 @@ import AppKit
         func recognize(_ text:String,_ final:Bool=false,at start:Double=0) {
             let words=SpeechWord(text:text,start:start,end:start+1.3).tokens
             live.accept("in",Phrase(text:text,final:final,audioEnd:nil,words:words,rangeStart:start))
+            if final {live.finishUtterance("in")}
         }
         func deliver(_ n:Int,_ text:String) {
             live.relay.onMessage?(["session":"","side":"in","kind":"caption","n":n,"text":text])
@@ -51,7 +56,7 @@ import AppKit
         recognize("I like coffee")
         deliver(1,"我喜欢")
         precondition(!first.final && first.original=="I like coffee" && first.translation=="我喜欢")
-        live.accept("out",Phrase(text:"Morning",final:true,audioEnd:nil))
+        live.entry="Morning";live.post()
         recognize("I like coffee.",true)
         precondition(live.incomingFeed.cards.count==1 && first.final && first.date==start)
         precondition(live.history.map(\.side)==["in","out"])
@@ -72,7 +77,7 @@ import AppKit
         precondition(live.incomingFeed.cards.allSatisfy{$0.complete})
         live.stop()
         print("PASS live prefixes, independent feeds, stable timestamps, revisions and delayed answers")
-        // Replay ten minutes without silence. Let the first request remain
+        // Replay ten minutes with explicit turn boundaries. Let the first request remain
         // pending while 100+ cards accumulate, then drain with tagged replies.
         let long=Session()
         long.prefs.floating=false
@@ -83,7 +88,8 @@ import AppKit
             speech.append(SpeechWord(text:" word\(i)",start:Double(i)*0.25,end:Double(i+1)*0.25))
             let last=i==total-1
             if i%3==2 {
-                long.accept("in",Phrase(text:"",final:last,audioEnd:nil,words:speech,rangeStart:0))
+                long.accept("in",Phrase(text:"",final:last,audioEnd:nil,words:speech,rangeStart:speech[0].start))
+                if i%18==17 || last {long.finishUtterance("in");speech.removeAll()}
                 if i==32 {precondition(long.incomingFeed.cards.count>1 && long.history.first!.final)}
             }
         }
@@ -196,6 +202,8 @@ import AppKit
         try render("audio",PreferencesView(session:session).background(.background),750,572)
         session.section = .subtitles
         try render("preferences",PreferencesView(session:session).background(.background),750,572)
+        try render("speed-dark",PreferencesView(session:session).background(.background),694,515,.dark)
+        try checkPacing(uiDefaults)
         session.section = .appearance
         try render("appearance",PreferencesView(session:session).background(.background),750,572)
         session.translationAppearance.select(.classic)
@@ -208,6 +216,7 @@ import AppKit
         func show(_ side:String,_ original:String,_ translation:String,final:Bool=true) {
             let phrase=Phrase(text:original,final:final,audioEnd:nil)
             session.accept(side,phrase)
+            if final {session.finishUtterance(side)}
             let n=session.lanes[side]!.seq
             session.relay.onMessage?(["session":"","side":side,"kind":"caption","n":n,"text":translation])
         }
@@ -224,8 +233,25 @@ import AppKit
         try render("conversation",view.background(Color(white:0.975)),1070,588)
         try render("conversation-dark",view.background(Color(white:0.125)),1070,588,.dark)
         try render("conversation-small",view.background(Color(white:0.975)),601,670)
+        let before=session.incomingFeed.cards.map(ObjectIdentifier.init)
+        let reader=CallerReader(feed:session.incomingFeed,display:session.translationAppearance)
+        uiDefaults.set("Both",forKey:"callerTranscriptMode")
+        uiDefaults.set(20.0,forKey:"callerTranscriptSize")
+        uiDefaults.set(true,forKey:"youCollapsed")
+        try render("both-collapsed",view.background(Color(white:0.975)),1070,588)
+        try render("reader",reader.background(.background),720,540)
+        uiDefaults.set("Original",forKey:"callerTranscriptMode")
+        try render("reader-original",reader.background(.background),720,540,.dark)
+        for key in ["callerTranscriptMode","callerTranscriptSize","youCollapsed"] {
+            uiDefaults.removeObject(forKey:key)
+        }
+        precondition(session.incomingFeed.cards.map(ObjectIdentifier.init)==before)
+        precondition(session.running && session.prepared)
+        print("PASS collapsed You, reader, larger type and all three Caller modes preserve live records")
+        checkCallerContinuity(uiDefaults)
         try checkAppearance(uiDefaults)
         checkReadingPosition(session.incomingFeed)
+        checkGrowingParagraph()
         checkLifecycle(uiDefaults)
         session.translationAppearance.select(.classic)
         try render("classic",view.background(Color(white:0.975)),1070,588)
@@ -237,7 +263,115 @@ import AppKit
         show("out","How about seven?","七点怎么样？")
         show("out","Where shall we eat tonight?",String(repeating:"今天我们去哪里吃饭呢？",count:9))
         try render("large",view.background(Color(white:0.975)),825,637)
+        session.finishUtterance("in")
+        show("in","重庆是一座非常有趣的城市，因为那里有令人惊叹的建筑、美丽的山脉，还有直接穿过居民楼的列车。",
+             "Chongqing is a very interesting city because it has incredible architecture, beautiful mountains, and trains that pass directly through residential buildings.")
+        uiDefaults.set("Both",forKey:"callerTranscriptMode")
+        try render("chongqing",reader.background(.background),720,540)
+        uiDefaults.set(26,forKey:"callerTranscriptSize")
+        try render("largest",view.background(Color(white:0.125)),825,637,.dark)
         try render("expanded",Workspace(session:session,expanded:.constant(true)).background(Color(white:0.975)),950,560)
+    }
+
+    @MainActor static func checkPacing(_ store:UserDefaults) throws {
+        let live=Session(appearanceDefaults:store)
+        let presentation=live.outgoingSubtitles
+        precondition(presentation.speed == ReadingPace.balanced)
+        live.prefs.timeout=1
+        live.prefs.floating=false
+        live.running=true
+        live.prepared=true
+        let token=live.relay.token
+        func reply(_ n:Int,_ text:String) {
+            live.relay.onMessage?(["session":"","side":"out","kind":"caption","n":n,"text":text])
+        }
+        func waitFor(_ condition:()->Bool) {
+            let until=clockNow()+3.5
+            while !condition() && clockNow()<until {
+                RunLoop.current.run(until:Date(timeIntervalSinceNow:0.02))
+            }
+            precondition(condition(),"Presenter missed its wake-up")
+        }
+        presentation.setSpeed(0.137)
+        live.entry="First";live.post()
+        live.entry="Second";live.post()
+        live.entry="Third";live.post()
+        reply(1,"一");reply(1,"重复");reply(2,"二");reply(3,"三")
+        precondition(live.history.map(\.translation)==["一","二","三"])
+        precondition(presentation.visible?.translation=="一" && live.lanes["out"]?.seq==3)
+        precondition(SubtitlePresenter(defaults:store).speed==0.137)
+        live.translationAppearance.select(.classic)
+        live.translationAppearance.select(.floatingCards)
+        presentation.setSpeed(1)
+        precondition(live.running && live.prepared && live.relay.token==token && presentation.visible?.translation=="一")
+        waitFor {presentation.visible?.translation=="二"}
+        waitFor {presentation.visible?.translation=="三"}
+        waitFor {presentation.visible==nil}
+        precondition(live.history.map(\.translation)==["一","二","三"])
+        print("PASS real timer delivers three delayed finals once in order, active slider and appearance changes preserve jobs")
+        func pcm(_ value:Float, _ tenths:Int) {
+            let format=AVAudioFormat(standardFormatWithSampleRate:16000,channels:1)!
+            let audio=AVAudioPCMBuffer(pcmFormat:format,frameCapacity:1600)!
+            audio.frameLength=1600
+            for i in 0..<1600 {audio.floatChannelData![0][i]=value}
+            for _ in 0..<tenths {live.micMeter.observe(audio)}
+        }
+        let words=SpeechWord(text:"Good morning",start:0,end:0.65).tokens
+        live.accept("out",Phrase(text:"Good morning",final:true,audioEnd:nil,words:words))
+        reply(4,"早上好")
+        precondition(presentation.visible==nil && live.history.count==3)
+        pcm(0.1,7)
+        pcm(0,13)
+        waitFor {live.history.count==4 && presentation.visible?.translation=="早上好"}
+        precondition(live.lanes["out"]?.seq==4 && presentation.visible?.final==true)
+        precondition(presentation.pauseDuration==1.2)
+        func recognition(_ text:String, _ t:Double) {
+            let range=SpeechWord(text:text,start:t,end:t+1)
+            live.accept("out",Phrase(text:text,final:true,audioEnd:nil,words:range.tokens,rangeStart:t))
+        }
+        pcm(0.1,10)
+        recognition("I don't know",2)
+        pcm(0,8)
+        RunLoop.current.run(until:Date(timeIntervalSinceNow:0.18))
+        precondition(live.history.count==4)
+        pcm(0.1,8)
+        recognition("if this is working or not,",3.8)
+        recognition("but my name is look.",4.8)
+        recognition("but my name is Luke.",4.8)
+        let sentence="I don't know if this is working or not, but my name is Luke."
+        precondition(live.lanes["out"]?.original==sentence && live.outgoingFeed.cards.count==5)
+        presentation.setPause(3.0)
+        presentation.setSpeed(0.34)
+        pcm(0.1,12)
+        pcm(0,15)
+        RunLoop.current.run(until:Date(timeIntervalSinceNow:0.35))
+        precondition(live.history.count==4)
+        presentation.setPause(1.19)
+        waitFor {live.history.count==5}
+        reply(5,"我不知道")
+        reply(6,"我不知道这是否有效，但我叫卢克。")
+        reply(5,"错误")
+        waitFor {presentation.visible?.id==live.history.last?.id}
+        precondition(live.history.last?.original==sentence && live.history.last?.complete==true)
+        precondition(presentation.visible?.original==sentence && presentation.visible?.translation=="我不知道这是否有效，但我叫卢克。")
+        print("PASS silence-only commit, hesitation, ASR corrections, late Chrome prefix, both sliders and exact Luke caption")
+        presentation.setPause(2.37)
+        presentation.setSpeed(1)
+        pcm(0.1,10)
+        recognition("Thank you.",7.4)
+        live.finishUtterance()
+        reply(7,"谢谢。")
+        precondition(live.history.last?.translation=="谢谢。")
+        live.stop()
+        precondition(presentation.visible==nil && live.history.count==6)
+        live.swap()
+        live.prepareFeeds(keepingConversation:true)
+        precondition(presentation.speed==1 && SubtitlePresenter(defaults:store).speed==1)
+        precondition(SubtitlePresenter(defaults:store).pauseDuration==2.4)
+        presentation.restoreDefaults()
+        let restored=SubtitlePresenter(defaults:store)
+        precondition(restored.speed==0.5 && restored.pauseDuration==1.2)
+        print("PASS natural pause promotes an existing partial, stop clears video, speed persists through swap and reset")
     }
 
     @MainActor static func checkLifecycle(_ store:UserDefaults) {
@@ -269,7 +403,7 @@ import AppKit
     @MainActor static func checkReadingPosition(_ feed:TranslationFeed) {
         var offset:CGFloat?=48
         let bookmark=Binding<CGFloat?>(get:{offset},set:{offset=$0})
-        let host=NSHostingView(rootView:CardStack(feed:feed,readingOffset:bookmark))
+        let host=NSHostingView(rootView:CardStack(feed:feed,readingOffset:bookmark,caller:CallerFormat(mode:.both,size:18,cards:true)))
         host.sizingOptions=[]
         let window=NSWindow(contentRect:NSRect(x:0,y:0,width:365,height:170),
                             styleMask:.borderless,backing:.buffered,defer:false)
@@ -287,6 +421,99 @@ import AppKit
     }
 
     // Keep one live view mounted across preference changes and bridge replies.
+    @MainActor static func checkGrowingParagraph() {
+        for follow in [false,true] {
+            let feed=TranslationFeed()
+            let paragraph=SubtitleRecord(id:1,side:"in",original:String(repeating:"Today we took the train to Chongqing. ",count:24),date:Date())
+            feed.append(paragraph)
+            var offset:CGFloat?=follow ? nil:72
+            var y:CGFloat = -1
+            var gap:CGFloat = -1
+            let binding=Binding<CGFloat?>(get:{offset},set:{offset=$0})
+            let view=CardStack(feed:feed,readingOffset:binding,caller:CallerFormat(mode:.original,size:18,cards:false))
+                .onScrollGeometryChange(for:CGPoint.self) { g in
+                    CGPoint(x:g.visibleRect.minY,y:g.contentSize.height-g.visibleRect.maxY)
+                } action: { _,p in y=p.x;gap=p.y }
+            let host=NSHostingView(rootView:view)
+            host.sizingOptions=[]
+            let window=NSWindow(contentRect:NSRect(x:0,y:0,width:360,height:236),
+                                styleMask:.borderless,backing:.buffered,defer:false)
+            window.isReleasedWhenClosed=false
+            window.contentView=host
+            defer {window.close()}
+            func settle() {
+                host.layoutSubtreeIfNeeded()
+                RunLoop.current.run(until:Date(timeIntervalSinceNow:0.39))
+            }
+            settle()
+            let saved=y
+            paragraph.revise(paragraph.original+String(repeating:"The mountains are beautiful. ",count:30),final:false)
+            settle()
+            print("Reading position",follow,saved,y,gap)
+            precondition(follow ? (y>saved && abs(gap)<2):(abs(saved-72)<2 && abs(y-saved)<2))
+            paragraph.revise(paragraph.original,final:true)
+            feed.append(SubtitleRecord(id:2,side:"in",original:"Another sentence.",date:Date()))
+            settle()
+            precondition(follow ? abs(gap)<2:abs(y-saved)<2)
+        }
+        print("PASS auto-follow and pinned scroll position during paragraph growth and new turns")
+    }
+    @MainActor static func checkCallerContinuity(_ store:UserDefaults) {
+        let english="Chongqing is a very interesting city because it has incredible architecture, beautiful mountains, and trains that pass directly through residential buildings."
+        let mandarin="重庆是一座非常有趣的城市，因为那里有令人惊叹的建筑、美丽的山脉，还有直接穿过居民楼的列车。"
+        for seconds in [10,30,60,300] {
+            for chinese in [false,true] {
+                let live=Session(appearanceDefaults:store)
+                live.prefs.floating=false
+                live.prefs.from=chinese ? "en":"zh"
+                live.prefs.to=chinese ? "zh":"en"
+                live.running=true;live.prepared=true
+                live.outgoingSubtitles.setPause(1.2)
+                func pcm(_ value:Float,_ tenths:Int) {
+                    let format=AVAudioFormat(standardFormatWithSampleRate:16000,channels:1)!
+                    let audio=AVAudioPCMBuffer(pcmFormat:format,frameCapacity:1600)!
+                    audio.frameLength=1600
+                    for i in 0..<1600 {audio.floatChannelData![0][i]=value}
+                    for _ in 0..<tenths {live.callerMeter.observe(audio)}
+                }
+                func reply(_ n:Int,_ text:String) {
+                    live.relay.onMessage?(["session":"","kind":"caption","side":"in","n":n,"text":text])
+                }
+                let pieces=chinese ? ["重庆是一座非常有趣的城市，","因为那里有","令人惊叹的建筑、","美丽的山脉，","还有直接穿过居民楼的列车。"]:
+                    ["Chongqing is","a very interesting city","because it has incredible architecture,","beautiful mountains,","and trains that pass directly through residential buildings."]
+                let count=seconds/10
+                let expected=Array(repeating:chinese ? mandarin:english,count:count).joined(separator:chinese ? "":" ")
+                let translated=Array(repeating:chinese ? english:mandarin,count:count).joined(separator:chinese ? " ":"")
+                live.accept("out",Phrase(text:"Independent microphone",final:false,audioEnd:nil))
+                for i in 0..<(seconds/2) {
+                    let text=pieces[i%pieces.count],start=Double(i*2)
+                    pcm(0.12,12);pcm(0,8)
+                    for final in [false,true] {
+                        let value=final ? text:String(text.dropLast())
+                        let words=SpeechWord(text:value,start:start,end:start+2).tokens
+                        live.accept("in",Phrase(text:value,final:final,audioEnd:nil,words:words,rangeStart:start))
+                    }
+                    precondition(live.history.isEmpty && live.incomingFeed.cards.count==1)
+                }
+                let record=live.incomingFeed.cards[0]
+                precondition(record.original==expected && live.lanes["in"]?.seq==1)
+                reply(1,"prefix")
+                precondition(record.translation=="prefix")
+                RunLoop.current.run(until:Date(timeIntervalSinceNow:0.11))
+                precondition(live.history.isEmpty)
+                pcm(0.12,2);pcm(0,13)
+                RunLoop.current.run(until:Date(timeIntervalSinceNow:0.14))
+                precondition(live.history.count==1 && live.history[0] === record && record.final)
+                reply(2,translated);reply(1,"stale");reply(2,"duplicate")
+                precondition(record.complete && record.translation==translated && record.original==expected)
+                precondition(live.outgoingSubtitles.visible==nil && !live.outgoingFeed.cards[0].final)
+                precondition(live.callerSubtitles.visible != nil)
+                live.stop()
+                precondition(live.history.map(\.side)==["out","in"] && live.history[1] === record)
+                print("PASS Caller",chinese ? "zh-en":"en-zh",seconds,"seconds, single turn, corrected ranges, PCM silence, delayed responses and independent You")
+            }
+        }
+    }
     @MainActor static func checkAppearance(_ store:UserDefaults) throws {
         let key=TranslationAppearance.key
         store.removeObject(forKey:key)
@@ -301,6 +528,7 @@ import AppKit
         let prefs=live.prefs
         func send(_ side:String,_ text:String,final:Bool=true) {
             live.accept(side,Phrase(text:text,final:final,audioEnd:nil))
+            if final {live.finishUtterance(side)}
         }
         func reply(_ side:String,_ n:Int,_ text:String) {
             live.relay.onMessage?(["session":"","kind":"caption","side":side,"n":n,"text":text])
@@ -369,18 +597,22 @@ import AppKit
         precondition(incoming.translation=="Tomorrow at seven." && outgoing.translation=="明天七点。")
         print("PASS live appearance changes preserve both pending translations, card identities, history, draft and session")
         live.prefs.timeout=1
+        live.callerSubtitles.clear()
+        live.outgoingSubtitles.setSpeed(1)
+        precondition(live.callerSubtitles.speed==1)
         send("in","后天。");send("out","On Friday.")
-        live.expireOverlays(at:clockNow()+2)
-        for side in ["in","out"] {
-            precondition(live.lanes[side]?.overlayExpired==true && live.lanes[side]?.seq==4)
-        }
+        RunLoop.current.run(until:Date(timeIntervalSinceNow:1.1))
+        precondition(live.callerSubtitles.visible==nil)
+        precondition(live.lanes["in"]?.seq==4 && live.lanes["out"]?.seq==4)
         display.select(.classic)
         reply("in",4,"The day after tomorrow.");reply("out",4,"星期五。")
         for side in ["in","out"] {
             let line=live.lanes[side]!
-            precondition(!line.overlayExpired && line.original==line.translatedSource && !line.translated.isEmpty)
+            precondition(line.original==line.translatedSource && !line.translated.isEmpty)
         }
-        live.expireOverlays(at:clockNow()+2)
+        precondition(live.callerSubtitles.visible?.translation=="The day after tomorrow.")
+        RunLoop.current.run(until:Date(timeIntervalSinceNow:2))
+        precondition(live.callerSubtitles.visible==nil)
         precondition(live.lanes["in"]?.translated=="The day after tomorrow." &&
                      live.lanes["out"]?.translated=="星期五。" && live.history.allSatisfy(\.complete))
         live.stop()

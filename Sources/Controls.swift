@@ -80,10 +80,6 @@ struct Tool:View {
 }
 extension Session {
     func runOrStop(){running ? stop():start()}
-    func post(){
-        guard prepared,!entry.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return}
-        accept("out",Phrase(text:entry,final:true,audioEnd:nil));entry=""
-    }
     func setSource(_ id:String) {
         guard prefs.call != id else{return}
         if id != "off" {UserDefaults.standard.set(id,forKey:"lastIncoming")}

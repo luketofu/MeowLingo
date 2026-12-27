@@ -33,7 +33,11 @@ struct AppError:LocalizedError {
 
 final class Bridge {
     // All mutable state lives on the main queue. Only text enters this bridge.
+    #if SPEECH_REPLAY
+    let port=48735 // Keep integration tests independent of the installed app.
+    #else
     let port=48734
+    #endif
     private(set) var token=UUID().uuidString
     private var listener:NWListener?
     private var waiting:NWConnection?

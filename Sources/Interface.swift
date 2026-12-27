@@ -152,6 +152,9 @@ struct Welcome:View{
         .onChange(of:session.prefs.theme,initial:true){old,new in Motion.apply(new,animate:old != new)}
         .commands{
             CommandMenu("Conversation"){
+                Button("Finish utterance"){session.finishUtterance()}
+                    .keyboardShortcut(.return,modifiers:[.command,.shift])
+                    .disabled(!session.running || session.outgoingFeed.cards.last?.final != false)
                 Button("Swap languages"){session.swap()}.keyboardShortcut("s",modifiers:[.command,.shift])
                 Toggle("Floating subtitles",isOn:$session.prefs.floating).keyboardShortcut("f",modifiers:[.command,.shift])
                 Divider()

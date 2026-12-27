@@ -100,11 +100,152 @@ private struct TranslationCard: View {
     }
 }
 
+enum CallerContent: String, CaseIterable {
+    case translation = "Translation", original = "Original", both = "Both"
+}
+
+struct CallerFormat {
+    let mode:CallerContent
+    let size:CGFloat
+    let cards:Bool
+}
+
+// Observe each record in place. The live paragraph can grow to any height
+// without republishing or reformatting the rest of the conversation.
+private struct CallerParagraph:View {
+    @ObservedObject var card:SubtitleRecord
+    let format:CallerFormat
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+
+    var body:some View {
+        let live = !card.final
+        let pending = card.translation.isEmpty
+        let shape = RoundedRectangle(cornerRadius:15,style:.continuous)
+        VStack(alignment:.leading,spacing:6) {
+            HStack(spacing:6) {
+                if live || format.cards {
+                    Image(systemName:"waveform").foregroundStyle(live ? Color.accentColor:Color.secondary)
+                        .accessibilityHidden(true)
+                }
+                Text(card.date,format:.dateTime.hour().minute()).monospacedDigit().foregroundStyle(.secondary)
+                if live {Text("Live").foregroundStyle(Color.accentColor)}
+                else if card.interrupted {Text("Translation interrupted").foregroundStyle(.secondary)}
+            }.font(.caption.weight(.medium))
+            if format.mode != .translation || card.interrupted {
+                Text(verbatim:card.original)
+                    .font(.system(size:format.mode == .both ? max(13,format.size-2):format.size))
+                    .foregroundStyle(format.mode == .both && contrast != .increased ? Color.secondary:Color.primary)
+                    .accessibilityLabel("Original, "+card.original)
+            }
+            if format.mode != .original && (!pending || !card.interrupted) {
+                Text(verbatim:pending ? "Translating…":card.translation)
+                    .font(.system(size:format.size,weight:pending ? .regular:.medium))
+                    .foregroundStyle(pending ? Color.secondary:Color.primary)
+                    .accessibilityLabel(pending ? "Awaiting translation":"Translation, "+card.translation)
+            }
+        }
+        .lineLimit(nil).lineSpacing(3).textSelection(.enabled)
+        .frame(maxWidth:.infinity,alignment:.leading).fixedSize(horizontal:false,vertical:true)
+        .padding(.horizontal,format.cards ? 13:1).padding(.vertical,format.cards ? 10:5)
+        .background {
+            if format.cards {
+                if !opaque {shape.fill(.thinMaterial)}
+                shape.fill(live ? Color.blue.opacity(0.09):Color.primary.opacity(opaque ? 0.075:0.032))
+                shape.strokeBorder(live ? Color.blue.opacity(0.62):Color.primary.opacity(0.07),lineWidth:live ? 1.2:0.65)
+            }
+        }
+        .overlay(alignment:.bottom) {
+            if !format.cards && !live {Divider().offset(y:5)}
+        }
+        .animation(Motion.fade,value:live)
+        .accessibilityElement(children:.contain)
+    }
+}
+
+// The embedded transcript and expanded reader use the same preferences.
+// Neither writes to Session.prefs, which owns the capture configuration.
+struct CallerTranscript:View {
+    @ObservedObject var feed:TranslationFeed
+    let appearance:TranslationAppearance
+    @AppStorage("callerTranscriptMode") private var mode:CallerContent = .translation
+    @AppStorage("callerTranscriptSize") private var size=16.0
+    @AppStorage("largeType") private var large=false
+    @ViewState private var readingOffset:CGFloat?
+    var body:some View {
+        CardStack(feed:feed,readingOffset:$readingOffset,
+                  caller:CallerFormat(mode:mode,size:CGFloat(size)+(large ? 3:0),cards:appearance == .floatingCards))
+            .onChange(of:feed.cards.first?.id) {_,_ in readingOffset=nil}
+    }
+}
+
+struct ReadingControls:View {
+    @AppStorage("callerTranscriptMode") private var mode:CallerContent = .translation
+    @AppStorage("callerTranscriptSize") private var size=16.0
+    @AppStorage("largeType") private var large=false
+    @ViewState private var showing=false
+    var body:some View {
+        Button {showing.toggle()} label:{
+            Image(systemName:"textformat.size").frame(width:28,height:28)
+        }.buttonStyle(Touch(radius:7))
+        .help("Choose text and font size").accessibilityLabel("Caller reading options")
+        .popover(isPresented:$showing,arrowEdge:.bottom) {
+            VStack(alignment:.leading,spacing:13) {
+                Text("Caller transcript").font(.headline)
+                Picker("Show",selection:$mode) {
+                    ForEach(CallerContent.allCases,id:\.self) { choice in
+                        Text(choice.rawValue).tag(choice)
+                    }
+                }.pickerStyle(.segmented).labelsHidden().accessibilityLabel("Show caller text")
+                Divider()
+                HStack {
+                    Text("Text size")
+                    Spacer()
+                    Text("\(Int(size)+(large ? 3:0)) pt").monospacedDigit().foregroundStyle(.secondary)
+                }
+                HStack {
+                    Image(systemName:"textformat").font(.caption2).accessibilityHidden(true)
+                    Slider(value:$size,in:13...26,step:1).accessibilityLabel("Caller text size")
+                    Image(systemName:"textformat").font(.title3).accessibilityHidden(true)
+                }
+            }.padding(16).frame(width:284)
+        }
+    }
+}
+
+struct CallerReader:View {
+    @ObservedObject var feed:TranslationFeed
+    @ObservedObject var display:TranslationAppearanceStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body:some View {
+        VStack(spacing:14) {
+            HStack(spacing:10) {
+                Image(systemName:"headphones").foregroundStyle(.teal)
+                Text("Caller transcript").font(.title3.weight(.semibold))
+                Spacer()
+                ReadingControls()
+                Button("Done"){dismiss()}.keyboardShortcut(.cancelAction)
+            }
+            Divider()
+            if feed.cards.isEmpty {
+                Text("Caller speech and translations appear here.").foregroundStyle(.secondary)
+                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+            } else {
+                CallerTranscript(feed:feed,appearance:display.selection)
+            }
+        }
+        .padding(22)
+        .frame(minWidth:480,idealWidth:720,maxWidth:.infinity,minHeight:330,idealHeight:540,maxHeight:.infinity)
+    }
+}
+
 // Each speaker owns a separate scroll position. Only a user gesture can pause
 // following. New text and pending translations can also change a row's height.
 struct CardStack: View {
     @ObservedObject var feed:TranslationFeed
     @Binding var readingOffset:CGFloat?
+    var caller:CallerFormat? = nil
     private var following:Bool {readingOffset == nil}
     @ViewState private var fits=false
     @ViewState private var tracking=false
@@ -114,7 +255,10 @@ struct CardStack: View {
         ScrollView {
             LazyVStack(spacing:10) {
                 ForEach(feed.cards) { card in
-                    TranslationCard(card:card)
+                    Group {
+                        if let caller {CallerParagraph(card:card,format:caller)}
+                        else {TranslationCard(card:card)}
+                    }
                         .transition(Motion.reduced ? .identity:.opacity.combined(with:.offset(y:9)))
                 }
             }
@@ -162,14 +306,14 @@ struct CardStack: View {
                     readingOffset=nil
                     withAnimation(Motion.spring){position.scrollTo(edge:.bottom)}
                 } label:{
-                    Label("Latest",systemImage:"arrow.down").font(.callout.weight(.medium))
+                    Label(caller == nil ? "Latest":"Jump to Latest",systemImage:"arrow.down").font(.callout.weight(.medium))
                         .padding(.horizontal,12).padding(.vertical,6)
                         .background(.regularMaterial,in:Capsule())
                         .shadow(color:.black.opacity(0.12),radius:3,y:1)
                 }
                 .buttonStyle(Touch(radius:15)).padding(.bottom,7)
                 .help("Return to the latest translation")
-                .accessibilityLabel("Return to the latest translation")
+                .accessibilityLabel(caller == nil ? "Return to the latest translation":"Jump to Latest")
                 .transition(.opacity)
             }
         }
@@ -177,148 +321,167 @@ struct CardStack: View {
     }
 }
 
-// The original pre-card containers consume the same live Line as video captions.
+// Keep both current languages together even in the compact You panel.
 private struct SpeechBlock:View {
-    @Environment(\.colorScheme) var scheme
     let label:String,content:String,hint:String
     let translated:Bool
-    var previous=""
     @AppStorage("largeType") var large=false
     var body:some View {
-        VStack(alignment:.leading,spacing:4) {
-            Text(label).font(.system(size:12,weight:.medium)).foregroundStyle(scheme == .dark ? Color(white:0.75):Color(white:0.37))
-            ScrollView {
-                VStack(alignment:.leading,spacing:3) {
-                    if !previous.isEmpty {
-                        Text(verbatim:previous)
-                            .font(.system(size:large ? 15:13))
-                            .foregroundStyle(.secondary)
-                    }
-                    if !content.isEmpty || previous.isEmpty {
-                        Text(verbatim:content.isEmpty ? hint:content)
-                            .font(.system(size:(translated ? 19:15)+(large ? 3:0),weight:translated ? .medium:.regular))
-                            .foregroundStyle(content.isEmpty ? (scheme == .dark ? Color(white:0.68):Color(white:0.41)):Color.primary.opacity(translated ? 1:0.82))
-                            .contentTransition(Motion.reduced ? .identity:.opacity)
-                    }
-                }
+        HStack(alignment:.firstTextBaseline,spacing:7) {
+            Text(label).font(.caption).foregroundStyle(.secondary)
+                .frame(minWidth:42,alignment:.leading)
+            Text(verbatim:content.isEmpty ? hint:content)
+                .font(.system(size:(translated ? 16:14)+(large ? 3:0),weight:translated ? .medium:.regular))
+                .foregroundStyle(content.isEmpty ? Color.secondary:Color.primary.opacity(translated ? 1:0.82))
+                .contentTransition(Motion.reduced ? .identity:.opacity)
                 .frame(maxWidth:.infinity,alignment:.leading)
-                .fixedSize(horizontal:false,vertical:true)
-                .textSelection(.enabled)
-                .animation(Motion.reduced ? nil:.easeOut(duration:0.12),value:previous)
-            }
-            .defaultScrollAnchor(.bottom,for:.sizeChanges)
-            .scrollBounceBehavior(.basedOnSize)
-        }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
+        }
+        .fixedSize(horizontal:false,vertical:true)
+        .textSelection(.enabled).accessibilityElement(children:.combine)
+        .accessibilityLabel((translated ? "Translation, ":"Original, ")+label+", "+(content.isEmpty ? hint:content))
     }
 }
 
-struct Speaker:View{
-    @ObservedObject var session:Session
-    let me:Bool
-    let appearance:TranslationAppearance
-    let compact:Bool
-    // Stay with the reader's place when the card list temporarily leaves the view tree.
-    @ViewState private var readingOffset:CGFloat?
-    @AppStorage("showTiming") var timing=true
-    @AppStorage("largeType") private var large=false
+private struct SpeakerStatus:View {
+    let meter:LevelMeter
+    let tint:Color
+    let line:Line
+    let state:String
+    @AppStorage("showTiming") private var timing=true
+    var body:some View {
+        ViewThatFits(in:.horizontal) {
+            HStack(spacing:7) {
+                SoundTrace(meter:meter,listening:line.status=="Listening",tint:tint)
+                if timing,let ms=line.elapsedMS,!line.translated.isEmpty {
+                    Text("\(ms) ms").monospacedDigit().font(.caption2).foregroundStyle(.secondary)
+                        .help("Time from speech or text to caption")
+                }
+                status
+            }
+            status
+            Circle().fill(state=="Listening" ? tint:Color.secondary).frame(width:6,height:6)
+                .accessibilityLabel(state).help(state)
+        }
+    }
+    private var status:some View {
+        Text(state).font(.callout).foregroundStyle(state=="Listening" ? tint:Color.secondary).fixedSize()
+    }
+}
 
-    private var chooseIncoming:some View {
-        Menu {
+private struct YouPanel:View {
+    @ObservedObject var session:Session
+    let appearance:TranslationAppearance
+    @Binding var collapsed:Bool
+    let horizontal:Bool
+    @ViewState private var readingOffset:CGFloat?
+
+    var body:some View {
+        let line=session.lanes["out"] ?? Line()
+        let on=session.prefs.outgoing
+        let state=session.running ? line.status:on ? "Standby":"Text only"
+        VStack(alignment:.leading,spacing:7) {
+            HStack(spacing:6) {
+                Button {collapsed.toggle()} label:{
+                    HStack(spacing:7) {
+                        Image(systemName:"person.fill").font(.system(size:13))
+                            .foregroundStyle(.blue).frame(width:26,height:26).background(Color.blue.opacity(0.13),in:Circle())
+                        if !horizontal || !collapsed {Text("You").font(.system(size:16,weight:.semibold)).fixedSize()}
+                        Image(systemName:"chevron.right").font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary).rotationEffect(.degrees(collapsed ? 0:90))
+                    }.padding(.vertical,1)
+                }.buttonStyle(Touch(radius:6))
+                .accessibilityLabel(collapsed ? "Expand You":"Collapse You")
+                .help(collapsed ? "Expand You":"Collapse You")
+                if !horizontal || !collapsed {
+                    Spacer(minLength:0)
+                    SpeakerStatus(meter:session.micMeter,tint:.blue,line:line,state:state).layoutPriority(-1)
+                }
+            }
+            if !collapsed {
+                if appearance == .classic {
+                    ScrollView {
+                        VStack(alignment:.leading,spacing:6) {
+                            if !line.previous.isEmpty {
+                                Text(verbatim:line.previous).foregroundStyle(.secondary).font(.callout)
+                                    .fixedSize(horizontal:false,vertical:true).textSelection(.enabled)
+                            }
+                            SpeechBlock(label:Language.find(session.prefs.from).name,content:line.original,
+                                        hint:on ? "Your speech":"Your typed text",translated:false)
+                            SpeechBlock(label:Language.find(session.prefs.to).name,content:line.translated,
+                                        hint:"Your translation",translated:true)
+                        }.padding(.trailing,8)
+                    }
+                    .defaultScrollAnchor(.bottom,for:.initialOffset)
+                    .defaultScrollAnchor(.bottom,for:.sizeChanges).scrollBounceBehavior(.basedOnSize)
+                } else if !session.outgoingFeed.cards.isEmpty {
+                    CardStack(feed:session.outgoingFeed,readingOffset:$readingOffset)
+                } else {
+                    Text(on ? "Your speech and translations appear here.":"Your typed captions appear here.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
+        .onChange(of:session.outgoingFeed.cards.first?.id) {_,_ in readingOffset=nil}
+    }
+}
+
+private struct CallerPanel:View {
+    @ObservedObject var session:Session
+    let appearance:TranslationAppearance
+    @ViewState private var expanded=false
+
+    private var sources:some View {
+        Group {
             DevicePicker(session:session,kind:.caller).pickerStyle(.inline)
             Divider()
             Button("Refresh devices"){session.reload()}
-        }label:{
-            HStack(spacing:5){
-                Text("Choose incoming audio")
-                Image(systemName:"chevron.down").font(.caption.bold())
-            }.font(.system(size:14,weight:.medium)).foregroundStyle(Color.accentColor)
-        }.menuIndicator(.hidden).menuStyle(.button).buttonStyle(Touch(radius:6))
-            .help("Choose your calling app to hear the caller")
+        }
     }
 
-    @ViewBuilder private func classicText(_ line:Line,on:Bool)->some View {
-        let lang=Language.find(me ? session.prefs.from:session.prefs.to).name
-        let output=Language.find(me ? session.prefs.to:session.prefs.from).name
-        Group {
-            if !me && !on {
-                VStack(alignment:.leading,spacing:5){
-                    Text(lang+" · Original").font(.system(size:12,weight:.medium)).foregroundStyle(.secondary)
-                    chooseIncoming
-                }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
-            }else{
-                SpeechBlock(label:lang+" · Original",content:line.original,hint:me ? (on ? "Your speech":"Your typed text"):"Caller’s speech",translated:false)
-            }
-        }.frame(height:large ? 67:57)
-        SpeechBlock(label:output+" · Translation",content:line.translated,hint:me ? "Your translation":"Caller’s translation",translated:true,previous:line.previous)
-            .frame(minHeight:large ? 97:86)
-    }
-
-    private func elapsed(_ ms:Int)->some View {
-        Text("\(ms) ms").monospacedDigit().font(.caption2).foregroundStyle(.secondary)
-            .help("Time from speech or text to caption")
-    }
-
-    var body:some View{
-        let line=session.lanes[me ? "out":"in"] ?? Line()
-        let feed=me ? session.outgoingFeed:session.incomingFeed
-        let classic=appearance == .classic
-        let tint=me ? Color.blue:Color.teal
-        let on=me ? session.prefs.outgoing:session.prefs.call != "off"
-        let state=session.running ? line.status:on ? "Standby":me ? "Text only":"Audio off"
-        VStack(alignment:.leading,spacing:11){
-            HStack(spacing:9){
-                Image(systemName:me ? "person.fill":"headphones").font(.system(size:15,weight:.medium))
-                    .foregroundStyle(tint).frame(width:30,height:30).background(tint.opacity(0.13),in:Circle()).accessibilityHidden(true)
-                if !me && (on || (!classic && !feed.cards.isEmpty)) {
-                    Menu {
-                        DevicePicker(session:session,kind:.caller).pickerStyle(.inline)
-                        Divider()
-                        Button("Refresh devices"){session.reload()}
-                    }label:{
-                        HStack(spacing:4) {
-                            Text("Caller").font(.system(size:17,weight:.semibold))
-                            Image(systemName:"chevron.down").font(.caption)
-                        }
-                    }.menuIndicator(.hidden).menuStyle(.button).buttonStyle(Touch(radius:5))
-                    .help(session.callName).accessibilityLabel("Incoming audio, "+session.callName)
-                }else{Text(me ? "You":"Caller").font(.system(size:17,weight:.semibold))}
-                Spacer(minLength:4)
-                SoundTrace(meter:me ? session.micMeter:session.callerMeter,listening:line.status=="Listening",tint:tint)
+    var body:some View {
+        let line=session.lanes["in"] ?? Line()
+        let on=session.prefs.call != "off"
+        let state=session.running ? line.status:on ? "Standby":"Audio off"
+        VStack(alignment:.leading,spacing:10) {
+            HStack(spacing:5) {
+                Menu {sources} label:{
+                    HStack(spacing:6) {
+                        Image(systemName:"headphones").font(.system(size:15,weight:.medium))
+                            .foregroundStyle(.teal).frame(width:30,height:30).background(Color.teal.opacity(0.13),in:Circle())
+                        Text("Caller").font(.system(size:17,weight:.semibold))
+                        Image(systemName:"chevron.down").font(.caption)
+                    }.fixedSize()
+                }.menuIndicator(.hidden).menuStyle(.button).buttonStyle(Touch(radius:5))
+                .help(session.callName).accessibilityLabel("Incoming audio, "+session.callName)
+                Spacer(minLength:0)
+                SpeakerStatus(meter:session.callerMeter,tint:.teal,line:line,state:state)
                     .layoutPriority(-1)
-                if classic {
-                    Text(state).lineLimit(1).fixedSize().font(.callout).foregroundStyle(.secondary)
-                } else {
-                    if timing,let ms=line.elapsedMS,!line.translated.isEmpty {
-                        elapsed(ms).lineLimit(1)
-                    }
-                    Text(state).lineLimit(1).font(.callout)
-                        .foregroundStyle(state=="Listening" ? tint:Color.secondary)
-                        .layoutPriority(1)
-                }
+                ReadingControls()
+                Button {expanded=true} label:{
+                    Image(systemName:"arrow.up.left.and.arrow.down.right").frame(width:26,height:28)
+                }.buttonStyle(Touch(radius:7))
+                .help("Open reading view").accessibilityLabel("Open Caller reading view")
             }
-            if classic {
-                classicText(line,on:on)
-            } else if !feed.cards.isEmpty {
-                CardStack(feed:feed,readingOffset:$readingOffset)
-            } else if !me && !on {
-                chooseIncoming
-            } else if !compact {
-                Text(me ? (on ? "Your speech and translations appear here.":"Your typed captions appear here.")
-                        : "Caller speech and translations appear here.")
-                    .foregroundStyle(.secondary).font(.callout)
-                    .fixedSize(horizontal:false,vertical:true)
+            if !session.incomingFeed.cards.isEmpty {
+                CallerTranscript(feed:session.incomingFeed,appearance:appearance)
+            } else if !on {
+                Menu {sources} label:{
+                    Label("Choose incoming audio",systemImage:"speaker.wave.2")
+                        .font(.system(size:14,weight:.medium)).foregroundStyle(Color.accentColor)
+                }.menuStyle(.button).buttonStyle(Touch(radius:6)).help("Choose your calling app to hear the caller")
+            } else {
+                Text("Caller speech and translations appear here.").foregroundStyle(.secondary).font(.callout)
             }
         }
-        .overlay(alignment:.bottomTrailing) {
-            if classic,timing,let ms=line.elapsedMS,!line.translated.isEmpty {
-                elapsed(ms).offset(y:10)
-            }
+        .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
+        .sheet(isPresented:$expanded) {
+            CallerReader(feed:session.incomingFeed,display:session.translationAppearance)
+                .presentationSizing(.fitted)
         }
-        .frame(maxWidth:.infinity,maxHeight:compact ? nil:.infinity,alignment:classic ? .top:.topLeading)
-        .onChange(of:feed.cards.first?.id) {_,_ in readingOffset=nil}
-        .accessibilityElement(children:.contain)
     }
 }
+
 struct Compose:View{
     @ObservedObject var session:Session
     @FocusState private var typing:Bool
@@ -363,20 +526,22 @@ struct Conversation:View {
         self.display = session.translationAppearance
     }
 
+    @AppStorage("youCollapsed") private var collapsed=false
     var body:some View {
-        let appearance = display.selection
-        let canCompact = !horizontal && appearance == .floatingCards
-        let layout=horizontal ? AnyLayout(HStackLayout(alignment:.top,spacing:20)):AnyLayout(VStackLayout(spacing:19))
-        let hasYou = !session.outgoingFeed.cards.isEmpty
-        let hasCaller = !session.incomingFeed.cards.isEmpty
-        layout{
-            Speaker(session:session,me:true,appearance:appearance,compact:canCompact && !hasYou && hasCaller)
-            Divider()
-            Speaker(session:session,me:false,appearance:appearance,compact:canCompact && hasYou && !hasCaller)
+        let appearance=display.selection
+        GeometryReader { geometry in
+            let layout=horizontal ? AnyLayout(HStackLayout(alignment:.top,spacing:12)):AnyLayout(VStackLayout(spacing:12))
+            let width=collapsed ? 47:max(150,(geometry.size.width-25)*0.25)
+            let height=collapsed ? 29:max(99,(geometry.size.height-25)*0.25)
+            layout {
+                YouPanel(session:session,appearance:appearance,collapsed:$collapsed,horizontal:horizontal)
+                    .frame(width:horizontal ? width:nil,height:horizontal ? nil:height)
+                Divider()
+                CallerPanel(session:session,appearance:appearance)
+            }
+            .animation(Motion.spring,value:collapsed)
+            .animation(Motion.fade,value:appearance)
         }
-        .animation(Motion.spring,value:hasYou)
-        .animation(Motion.spring,value:hasCaller)
-        .animation(Motion.fade,value:appearance)
     }
 }
 

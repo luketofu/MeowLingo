@@ -35,7 +35,7 @@ enum TranslationAppearance: String, CaseIterable {
         self == .floatingCards ? "Floating Cards" : "Classic View"
     }
     var detail: String {
-        self == .floatingCards ? "Scroll back through each phrase." : "Follow the current phrase in place."
+        self == .floatingCards ? "Scroll back through each phrase." : "Follow You in place and read Caller as plain paragraphs."
     }
 }
 
@@ -160,27 +160,166 @@ struct CaptionSize:View {
         }.help("Subtitle font size")
     }
 }
-private struct CaptionSample:View {
-    let style:CaptionStyle
-    let line:Line
-    func font(_ size:CGFloat)->Font{style.family=="System" ? .system(size:size):.custom(style.family,size:size)}
-    var body:some View {
-        let alignment:Alignment=style.position=="Top" ? .top:style.position=="Center" ? .center:.bottom
-        let original=line.translated.isEmpty ? "Nice to meet you.":line.original
-        let translated=line.translated.isEmpty ? "很高兴认识你。":line.translated
-        ZStack(alignment:alignment){
-            Color(red:0.17,green:0.22,blue:0.32)
-            Image(systemName:"person.crop.circle.fill").font(.system(size:99)).foregroundStyle(.white.opacity(0.18)).frame(maxWidth:.infinity,maxHeight:.infinity)
-            VStack(spacing:3){
-                if style.bilingual && original != translated {Text(original).font(font(style.size*0.28)).lineLimit(1)}
-                Text(translated).font(font(style.size*0.41)).fontWeight(.semibold).lineLimit(2)
-            }.foregroundStyle(Color(nsColor:NSColor(hex:style.ink))).multilineTextAlignment(.center).shadow(radius:1)
-                .padding(.horizontal,12).padding(.vertical,6)
-                .background(Color(nsColor:NSColor(hex:style.background)).opacity(style.opacity),in:RoundedRectangle(cornerRadius:9)).padding(12)
-        }.frame(height:164).clipShape(RoundedRectangle(cornerRadius:12))
-        .animation(Motion.spring,value:style.position).accessibilityLabel("Subtitle style preview. "+translated)
+private struct CaptionSample: View {
+    let style: CaptionStyle
+    let cue: OutgoingCue
+    @ViewState private var frame: PreviewFrame?
+    private struct PreviewFrame {
+        let id: Int
+        let page: Int
+        let bitmap: CGImage
+    }
+    private struct ImageKey: Equatable {
+        let style: CaptionStyle
+        let cue: OutgoingCue
+    }
+
+    var body: some View {
+        let alignment: Alignment = style.position == "Top" ? .top : style.position == "Center" ? .center : .bottom
+        ZStack {
+            Color(red: 0.17, green: 0.22, blue: 0.32)
+            Image(systemName: "person.crop.circle.fill").font(.system(size: 99)).foregroundStyle(.white.opacity(0.18))
+            GeometryReader { geometry in
+                if let frame {
+                    let bitmap = frame.bitmap
+                    let scale = min(geometry.size.width / 1280, (geometry.size.height - 24) / 335)
+                    Image(decorative: bitmap, scale: 1).resizable()
+                        .frame(width: CGFloat(bitmap.width) * scale, height: CGFloat(bitmap.height) * scale)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+                        .id([frame.id, frame.page])
+                        .transition(.opacity)
+                }
+            }.padding(.vertical, 12)
+        }
+        .frame(height: 164).clipShape(RoundedRectangle(cornerRadius: 12))
+        .animation(Motion.spring, value: style.position)
+        .onChange(of: ImageKey(style: style, cue: cue), initial: true) { old, new in
+            let renderer = Compositor(useSurface: false)
+            renderer.caption(new.cue.original, new.cue.translation, new.style)
+            let replace = old.cue.id != new.cue.id || old.cue.page != new.cue.page
+            withAnimation(replace && !Motion.reduced ? .easeInOut(duration: Compositor.transitionDuration) : nil) {
+                frame = renderer.overlay.map { PreviewFrame(id: new.cue.id, page: new.cue.page, bitmap: $0) }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityLabel("Subtitle preview. " + cue.translation)
     }
 }
+
+private struct SpeechTimingSetting: View {
+    @ObservedObject var presenter: SubtitlePresenter
+    let style: CaptionStyle
+    let source: String
+    let target: String
+    @StateObject private var sample = SubtitlePresenter()
+    @ViewState private var cycle = 0
+
+    // The demo exercises the same queue and rasterizer without making model
+    // calls or sending example captions to the camera or conversation history.
+    private func examples(_ language: String) -> [String] {
+        switch language {
+        case "zh": return ["我们明天去海边", "我们明天去海边散步吧。", "我们可以坐早班火车。"]
+        case "zh-Hant": return ["我們明天去海邊", "我們明天去海邊散步吧。", "我們可以坐早班火車。"]
+        case "ja": return ["明日は海辺を", "明日は海辺を散歩しましょう。", "朝の電車に乗れます。"]
+        case "ko": return ["내일 바닷가를", "내일 바닷가를 걸어요.", "아침 기차를 탈 수 있어요."]
+        case "es": return ["Mañana podemos caminar", "Mañana podemos caminar junto al mar.", "Podemos tomar el primer tren."]
+        case "pt": return ["Amanhã podemos caminhar", "Amanhã podemos caminhar à beira-mar.", "Podemos pegar o primeiro trem."]
+        default: return ["Tomorrow we can walk", "Tomorrow we can walk by the sea.", "We can take the early train."]
+        }
+    }
+
+    private func example(_ index: Int) -> OutgoingCue {
+        OutgoingCue(id: cycle * 2 + (index == 2 ? 1 : 0), original: examples(source)[index],
+                    translation: examples(target)[index], language: target, final: index != 0, style: style)
+    }
+
+    var body: some View {
+        let pause = presenter.pauseDuration
+        let speed = presenter.speed
+        let label = ReadingPace.label(speed)
+        let cue = presenter.visible ?? sample.visible ?? example(0)
+        let duration = ReadingPace.seconds(cue.translation, language: cue.language, speed: speed)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("Speech Pause Detection", systemImage: "waveform").font(.headline)
+                Spacer()
+                Text("\(pause, specifier: "%.1f") s").font(.callout.weight(.medium))
+                    .monospacedDigit().foregroundStyle(.blue)
+            }
+            Text("Set how long to wait after speech stops. You and Caller are timed independently.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 2) {
+                Slider(value: Binding(get: { presenter.pauseDuration }, set: { presenter.setPause($0) }),
+                       in: SpeechPause.range, step: 0.1)
+                    .labelsHidden().frame(maxWidth: .infinity)
+                    .accessibilityLabel("Speech Pause Detection")
+                    .accessibilityValue(String(format: "%.1f seconds", pause))
+                    .accessibilityIdentifier("subtitles.pauseDuration")
+                HStack {
+                    Text("Quick response")
+                    Spacer()
+                    Text("Longer context")
+                }.font(.caption).foregroundStyle(.secondary)
+            }
+            Divider()
+            HStack {
+                Label("Subtitle Reading Speed", systemImage: "captions.bubble").font(.headline)
+                Spacer()
+                Text(label).font(.callout.weight(.medium)).foregroundStyle(.blue)
+                    .contentTransition(.opacity).animation(Motion.fade, value: label)
+            }
+            Text("Pace video and floating Caller captions. The transcript always keeps the full text.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 2) {
+                Slider(value: Binding(get: { presenter.speed }, set: { presenter.setSpeed($0) }), in: 0...1)
+                    .labelsHidden().frame(maxWidth: .infinity)
+                    .accessibilityLabel("Subtitle Reading Speed")
+                    .accessibilityValue(label + ", " + String(format: "%.1f seconds", duration))
+                    .accessibilityIdentifier("subtitles.readingSpeed")
+                    .help(ReadingPace.names.joined(separator: " · "))
+                HStack {
+                    Text("Slower")
+                    Spacer()
+                    Text("About \(duration, specifier: "%.1f") s for this caption").monospacedDigit()
+                    Spacer()
+                    Text("Faster")
+                }.font(.caption).foregroundStyle(.secondary)
+            }
+            CaptionSample(style: style, cue: cue)
+            HStack {
+                Text(presenter.visible == nil ? "Sample subtitles" : "Live video subtitles")
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button("Restore Defaults") { presenter.restoreDefaults() }
+                    .controlSize(.small).disabled(speed == ReadingPace.balanced && pause == SpeechPause.standard)
+            }
+        }
+        .padding(.vertical, 5)
+        .onChange(of: speed, initial: true) { _, value in sample.setSpeed(value) }
+        .onChange(of: sample.visible) { old, new in
+            if old != nil && new == nil && presenter.visible == nil { cycle += 1 }
+        }
+        .task(id: presenter.visible == nil ? source + ":" + target + ":" + String(cycle) : "live") {
+            sample.clear()
+            guard presenter.visible == nil else { return }
+            sample.setSpeed(presenter.speed)
+            sample.offer(example(0))
+            do { try await Task.sleep(for: .milliseconds(900)) } catch { return }
+            var full = example(1)
+            full.final = false
+            sample.offer(full)
+            let silence = clockNow()
+            while clockNow() - silence < presenter.pauseDuration {
+                do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+            }
+            sample.offer(example(1))
+            sample.offer(example(2))
+        }
+        .onDisappear { sample.clear() }
+    }
+}
+
 struct PreferencesView:View{
     @ObservedObject var session:Session
     @AppStorage("lessMotion") var less=false
@@ -330,8 +469,11 @@ struct PreferencesView:View{
                 if !session.cameraMessage.isEmpty{Text(session.cameraMessage).textSelection(.enabled)}
             }
         case .subtitles:
+            Section("Speech & Subtitle Timing") {
+                SpeechTimingSetting(presenter:session.outgoingSubtitles,style:session.prefs.style,
+                                    source:session.prefs.from,target:session.prefs.to)
+            }
             Section("Video"){
-                CaptionSample(style:session.prefs.style,line:session.lanes["out"] ?? Line())
                 PositionPicker(session:session)
                 Picker("Font",selection:$session.prefs.style.family){
                     Text("System").tag("System")
@@ -342,7 +484,8 @@ struct PreferencesView:View{
                 ColorPicker("Background",selection:color(\.background),supportsOpacity:false)
                 Slider(value:$session.prefs.style.opacity,in:0...1){Text("Background opacity")}
                 Toggle("Show both languages",isOn:$session.prefs.style.bilingual)
-                Slider(value:$session.prefs.timeout,in:0...20,step:1){Text(session.prefs.timeout==0 ? "Keep visible":"Hide after \(Int(session.prefs.timeout)) s")}
+                Slider(value:$session.prefs.timeout,in:0...20,step:1){Text(session.prefs.timeout==0 ? "Keep visible":"Idle limit · \(Int(session.prefs.timeout)) s")}
+                    .help("Caller subtitles hide after this delay. Video captions finish their reading time first. Set to zero to keep the last caption visible.")
             }
             Section("Floating subtitles"){
                 Toggle("Show caller subtitles",isOn:$session.prefs.floating)
