@@ -17,9 +17,9 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>NSSpeechRecognitionUsageDescription</key><string>Test local recognition on synthesized speech.</string>
 </dict></plist>
 PLIST
-for name in CallInput Sink; do
+for name in CallInput MicrophoneInput Sink; do
     clang -mmacosx-version-min=26.0 -fobjc-arc -O2 -c "Sources/$name.m" -o "$dir/$name.o"
 done
-./swift.sh -D UI_CHECK -D SPEECH_REPLAY -import-objc-header Sources/Host.h Sources/*.swift Tests/SpeechReplay.swift "$dir/Sink.o" "$dir/CallInput.o" -framework CoreMediaIO -o "$app/Contents/MacOS/SpeechReplay"
+./swift.sh -D UI_CHECK -D SPEECH_REPLAY -import-objc-header Sources/Host.h Sources/*.swift Tests/SpeechReplay.swift "$dir/Sink.o" "$dir/CallInput.o" "$dir/MicrophoneInput.o" -framework AudioToolbox -framework CoreMediaIO -o "$app/Contents/MacOS/SpeechReplay"
 codesign --sign - "$app"
 echo "$app"

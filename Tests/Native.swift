@@ -214,18 +214,14 @@ import Foundation
         idle.open()
         check(failure==nil && idle.token==initialToken && !idle.online,"idle startup and late listener callbacks cannot launch Chrome")
         if CommandLine.arguments.contains("http"){return}
-        for channels in [1,2] {
-            let format=AVAudioFormat(standardFormatWithSampleRate:48000,channels:AVAudioChannelCount(channels))!
-            let source=AVAudioPCMBuffer(pcmFormat:format,frameCapacity:4800)!
-            source.frameLength=4800
-            for j in 0..<channels{for i in 0..<4800{source.floatChannelData![j][i]=Float(sin(Double(i)*0.05))*0.2}}
-            var timing=CMSampleTimingInfo(duration:CMTime(value:1,timescale:48000),presentationTimeStamp:.zero,decodeTimeStamp:.invalid)
-            var sample:CMSampleBuffer?
-            let code=CMSampleBufferCreate(allocator:nil,dataBuffer:nil,dataReady:false,makeDataReadyCallback:nil,refcon:nil,formatDescription:format.formatDescription,sampleCount:4800,sampleTimingEntryCount:1,sampleTimingArray:&timing,sampleSizeEntryCount:0,sampleSizeArray:nil,sampleBufferOut:&sample)
-            guard code==0,let sample else{fatalError("Synthetic PCM failed")}
-            CMSampleBufferSetDataBufferFromAudioBufferList(sample,blockBufferAllocator:nil,blockBufferMemoryAllocator:nil,flags:0,bufferList:source.audioBufferList)
-            CMSampleBufferSetDataReady(sample)
-            check(SpeechLane.audioProbe(sample),"convert \(channels)-channel audio to speech input")
+        MicChecks.run(check)
+        for (rate,channels) in [(48000,1),(44100,2),(8000,1),(16000,1),(24000,1),(96000,2),(48000,2)] {
+            let format=AVAudioFormat(standardFormatWithSampleRate:Double(rate),channels:AVAudioChannelCount(channels))!
+            let count=rate/10
+            let source=AVAudioPCMBuffer(pcmFormat:format,frameCapacity:AVAudioFrameCount(count))!
+            source.frameLength=AVAudioFrameCount(count)
+            for j in 0..<channels{for i in 0..<count{source.floatChannelData![j][i]=Float(sin(Double(i)*0.05))*0.2}}
+            check(SpeechLane.audioProbe(source),"convert \(rate) Hz, \(channels)-channel audio to speech input")
         }
         let chrome=try CallTarget("com.google.Chrome",roots:["/Applications/Google Chrome.app"])
         let chromium=chrome.description([33])

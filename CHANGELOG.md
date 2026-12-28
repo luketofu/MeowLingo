@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0 · Build 8 — Microphone fixed
+
+- Replace outgoing AVCaptureSession microphone capture with one input-only Core Audio AUHAL reader, using software format conversion without changing hardware settings or requesting exclusive access.
+- Keep the translation session, draft and caller audio intact when selecting, muting or retrying the microphone.
+- Recover from device disconnections, format changes and stalled callbacks with bounded retries; preserve an explicitly selected device.
+- Add microphone permission, format, level, ownership and capture diagnostics plus an idle 15-second level check.
+- Update Xcode and shell build wiring, including the subtitle presenter source in the Xcode target, and expand microphone lifecycle/conversion/session regression coverage.
+- Keep Chrome translation, caller process taps, MeowCam implementation and artwork unchanged. This local build is ad hoc signed and unnotarized; MeowCam activation requires an Apple-provisioned build. See TESTING.md for real-call acceptance steps.
+
 ## 2.2.3 · Build 6
 
 - Choose Floating Cards or Classic View for both speakers in Settings → Appearance. Switch during a session and keep your draft, reading position and history.

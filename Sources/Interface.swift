@@ -1,3 +1,4 @@
+
 import SwiftUI
 
 struct Connection:View {
@@ -69,7 +70,10 @@ struct Studio:View {
                     Text(session.notice).textSelection(.enabled)
                     Spacer()
                     if session.running && !session.prepared{Button("Reopen Chrome"){session.reconnect()}}
-                    if session.hasCallerNotice {
+                    if session.hasMicrophoneNotice {
+                        Button("Audio settings"){session.section = .audio;settings()}
+                        Button("Retry"){session.retryMicrophone()}.disabled(!session.prepared || !session.prefs.outgoing)
+                    } else if session.hasCallerNotice {
                         Button("Audio settings"){session.section = .audio;settings()}
                         Button("Retry"){session.retryCaller()}.disabled(!session.prepared)
                     }

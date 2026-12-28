@@ -11,6 +11,29 @@ import AppKit
         NSImage(contentsOfFile:"Packaging/MeowLingoMark.png")?.setName("MeowLingoMark")
         NSApp.applicationIconImage=NSImage(contentsOfFile:"Packaging/MeowLingo.icns")
         // Inject bridge replies without opening devices or a network listener.
+        let micSession=Session()
+        micSession.prefs.floating=false
+        micSession.prefs.outgoing=false
+        micSession.prefs.useCamera=false
+        micSession.prefs.call="off"
+        micSession.running=true
+        micSession.relay.onMessage?(["kind":"status","session":"","state":"ready"])
+        micSession.prefs.outgoing=true
+        let initialToken=micSession.relay.token
+        micSession.accept("in",Phrase(text:"Are you there",final:false,audioEnd:nil))
+        micSession.accept("out",Phrase(text:"Good morning",final:false,audioEnd:nil))
+        let mine=micSession.outgoingFeed.cards[0],theirs=micSession.incomingFeed.cards[0]
+        micSession.deviceBinding(.mic).wrappedValue="test-input"
+        precondition(micSession.outgoingFeed.cards.first===mine && !mine.final)
+        precondition(micSession.prefs.mic=="test-input")
+        micSession.microphone.wrappedValue=false
+        precondition(micSession.lanes["out"]?.status=="Text only")
+        precondition(micSession.running && micSession.prepared && micSession.relay.token==initialToken)
+        precondition(micSession.incomingFeed.cards.first===theirs && !theirs.final)
+        precondition(mine.final && mine.original=="Good morning")
+        micSession.deviceBinding(.mic).wrappedValue=""
+        micSession.stop()
+        print("PASS microphone selection and mute preserve the translation session, pending speech and caller")
         let replay=Session()
         replay.prefs.floating=false
         replay.running=true

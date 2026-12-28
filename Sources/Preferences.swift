@@ -320,6 +320,72 @@ private struct SpeechTimingSetting: View {
     }
 }
 
+private struct MicrophoneDiagnostics:View {
+    @ObservedObject var session:Session
+    @ObservedObject var input:SharedMicrophone
+
+    var body:some View {
+        let info=input.status
+        let device=info.device
+        let listening=info.state=="Listening"
+        Section("Microphone diagnostics") {
+            LabeledContent("Input",value:device?.name ?? (session.prefs.mic.isEmpty ? "System default":"Selected microphone"))
+            LabeledContent("Connection",value:device?.alive==true ? "Connected":"Unavailable")
+            LabeledContent("Input level") {
+                TimelineView(.periodic(from:.now,by:0.08)) { _ in
+                    let value=listening ? input.level.read():0
+                    ProgressView(value:value,total:1).progressViewStyle(.linear)
+                        .frame(maxWidth:180).accessibilityLabel("Microphone input level")
+                        .accessibilityValue("\(Int(value*100)) percent")
+                }
+            }
+            LabeledContent("Hardware format") {
+                if let device,device.rate.isFinite,device.rate>0 {
+                    Text("\(Int(device.rate)) Hz · \(device.channels) \(device.channels == 1 ? "channel":"channels")")
+                        .monospacedDigit()
+                } else {Text("Unavailable")}
+            }
+            LabeledContent("Microphone permission",value:info.permissionName)
+            LabeledContent("Exclusive access",value:device?.ownership ?? "Unknown")
+            LabeledContent("Capture") {
+                HStack(spacing:6) {
+                    Circle().fill(listening ? .green:Color.secondary).frame(width:7,height:7)
+                    Text(input.testing && listening ? "Checking level":info.state)
+                }
+            }
+            if let problem=info.problem ?? device?.obstacle {
+                Label(problem,systemImage:"exclamationmark.triangle").foregroundStyle(.secondary)
+                    .textSelection(.enabled).fixedSize(horizontal:false,vertical:true)
+            }
+            if info.permission == .denied || info.permission == .restricted {
+                Button("Open Microphone Privacy Settings") {
+                    if let url=URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+            }
+            if !session.running {
+                HStack {
+                    Button(input.testing ? "Stop check":"Check microphone") {
+                        if input.testing {input.stopTest()} else {input.test(session.prefs.mic)}
+                    }
+                    Text("Checks levels for 15 seconds without recording or transcribing.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                }
+            } else if session.prefs.outgoing && (info.problem != nil || session.hasMicrophoneNotice) {
+                Button("Retry microphone"){session.retryMicrophone()}
+            }
+        }
+        .task(id:session.prefs.mic) {
+            while !Task.isCancelled {
+                input.inspect(session.prefs.mic)
+                do {try await Task.sleep(for:.seconds(2))} catch {return}
+            }
+        }
+        .onDisappear{input.stopTest()}
+    }
+}
+
 struct PreferencesView:View{
     @ObservedObject var session:Session
     @AppStorage("lessMotion") var less=false
@@ -402,6 +468,7 @@ struct PreferencesView:View{
                 Toggle("Microphone",isOn:session.microphone)
                 DevicePicker(session:session,kind:.mic)
             }
+            MicrophoneDiagnostics(session:session,input:session.micCapture)
             Section("Caller"){
                 DevicePicker(session:session,kind:.caller)
                 Text("Only the selected app’s output is captured. All system audio also includes notifications and media.").foregroundStyle(.secondary)
@@ -444,7 +511,7 @@ struct PreferencesView:View{
                 }
             }
             Button("Refresh devices"){session.reload()}
-            Text("Changing audio sources restarts a live session.").foregroundStyle(.secondary)
+            Text("Changing the incoming app restarts the session. You can switch microphones while translating.").foregroundStyle(.secondary)
         case .camera:
             Section("Video"){
                 Toggle("Use camera",isOn:session.cameraEnabled)
@@ -521,7 +588,7 @@ struct PreferencesView:View{
             VStack(spacing:8){
                 Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:92,height:92)
                 Text("MeowLingo").font(.title.bold())
-                Text("Version "+(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "2.2.2")).foregroundStyle(.secondary)
+                Text("Version "+(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "2.3.0")).foregroundStyle(.secondary)
                 Text("Speak freely. Understand everyone.")
                 Text("Made by Luke.").fontWeight(.medium)
             }.frame(maxWidth:.infinity).padding(.vertical,16)

@@ -11,9 +11,9 @@ struct Phrase {
 }
 
 // A separate analyzer, resampler and audio clock per direction. Never render captured sound.
-final class SpeechLane:NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable {
+final class SpeechLane: @unchecked Sendable {
     private let queue=DispatchQueue(label:"Luke.audio."+UUID().uuidString,qos:.userInitiated)
-    private var deviceSession:AVCaptureSession?
+    private let pendingMicrophone=DispatchSemaphore(value:96)
     private var call:CallAudio?
     var callState:((String)->Void)?
     private var worker:Task<Void,Never>?
@@ -40,36 +40,18 @@ final class SpeechLane:NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @
     var meter:LevelMeter?
     var phrase:((Phrase)->Void)?
     var failed:((String)->Void)?
-    var ready:(()->Void)?
     private func fail(_ message:String) {
         DispatchQueue.main.async { [weak self] in
             guard let self,!self.stopped else{return}
             self.failed?(message)
         }
     }
-    @MainActor func start(locale:String,mic:String?,bundle:String,identity:CaptureIdentity?=nil) async throws {
-        let targetApp = mic == nil ? try CallTarget.selected(bundle):nil
+    @MainActor func start(locale:String,incoming:Bool,bundle:String,identity:CaptureIdentity?=nil) async throws {
+        let targetApp = incoming ? try CallTarget.selected(bundle):nil
         speechLocale=locale
         try await openAnalyzer(locale:locale)
-        if let mic {
-            guard await AVCaptureDevice.requestAccess(for:.audio) else{throw AppError("Allow microphone access in System Settings.")}
-            try Task.checkCancellation()
-            guard let device=mic.isEmpty ? AVCaptureDevice.default(for:.audio) : AVCaptureDevice(uniqueID:mic) else{throw AppError("Reconnect or change your microphone.")}
-            let session=AVCaptureSession(), output=AVCaptureAudioDataOutput()
-            let input=try AVCaptureDeviceInput(device:device)
-            guard session.canAddInput(input) else{throw AppError("Microphone unavailable.")}
-            session.addInput(input)
-            guard session.canAddOutput(output) else{throw AppError("Could not route microphone audio.")}
-            session.addOutput(output);output.setSampleBufferDelegate(self,queue:queue)
-            deviceSession=session
-            NotificationCenter.default.addObserver(self,selector:#selector(interruption),name:AVCaptureSession.runtimeErrorNotification,object:session)
-            NotificationCenter.default.addObserver(self,selector:#selector(interruption),name:AVCaptureSession.interruptionEndedNotification,object:session)
-            queue.async{[weak self] in
-                session.startRunning()
-                if !session.isRunning{self?.fail("Microphone interrupted.");return}
-                DispatchQueue.main.async{self?.ready?()}
-            }
-        } else {
+        try Task.checkCancellation()
+        if incoming {
             guard let targetApp,let identity else{throw AppError("Choose a calling app first.")}
             let tap=CallAudio(queue:queue,receive:{ [weak self] pcm in
                 guard let self else{return}
@@ -195,7 +177,6 @@ final class SpeechLane:NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @
         do { try await analyzer.finalize(through:nil) }
         catch { /* Recognition can already have finalized this range. */ }
     }
-    @objc private func interruption(){fail("Audio interrupted.")}
     private func deliver(_ result:AttributedString,_ final:Bool,_ range:CMTimeRange,_ epoch:Int,_ offset:Double){
         let value=String(result.characters)
         let end=offset+range.end.seconds
@@ -235,25 +216,22 @@ final class SpeechLane:NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @
             }
         }
     }
-    func captureOutput(_ output:AVCaptureOutput,didOutput sampleBuffer:CMSampleBuffer,from connection:AVCaptureConnection){feed(sampleBuffer)}
-    private func feed(_ sample:CMSampleBuffer){
-        checkConversion(convert(sample))
+    // Keep HAL control responsive even when the analyzer is busy. Buffers
+    // belong to the consumer and are independent of the realtime ring.
+    func acceptMicrophone(_ pcm:AVAudioPCMBuffer)->Bool {
+        guard pendingMicrophone.wait(timeout:.now()) == .success else{return false}
+        queue.async { [self] in
+            defer {pendingMicrophone.signal()}
+            guard inputs != nil || recovering else{return}
+            checkConversion(convertPCM(pcm))
+        }
+        return true
     }
     private func checkConversion(_ valid:Bool){
         if !valid {
             invalidFrames+=1
             if invalidFrames==60{fail("Audio format changed.")}
         } else{invalidFrames=0}
-    }
-    private func convert(_ sample:CMSampleBuffer)->Bool {
-        let n=CMSampleBufferGetNumSamples(sample)
-        guard n>0,let desc=sample.formatDescription,
-              let asbd=CMAudioFormatDescriptionGetStreamBasicDescription(desc),
-              let format=AVAudioFormat(streamDescription:asbd),
-              let input=AVAudioPCMBuffer(pcmFormat:format,frameCapacity:AVAudioFrameCount(n)) else{return false}
-        input.frameLength=AVAudioFrameCount(n)
-        guard CMSampleBufferCopyPCMDataIntoAudioBufferList(sample,at:0,frameCount:Int32(n),into:input.mutableAudioBufferList)==noErr else{return false}
-        return convertPCM(input)
     }
     private func trimReplay() {
         let through=max(acknowledged,fed-(recovering ? 20:8))
@@ -266,7 +244,10 @@ final class SpeechLane:NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @
     private func convertPCM(_ input:AVAudioPCMBuffer)->Bool {
         let format=input.format,n=input.frameLength
         guard n>0,let target,inputs != nil || recovering else{return false}
-        if converter?.inputFormat != format {converter=AVAudioConverter(from:format,to:target)}
+        if converter?.inputFormat != format {
+            converter=AVAudioConverter(from:format,to:target)
+            if format.channelCount>target.channelCount {converter?.downmix=true}
+        }
         let length=AVAudioFrameCount(ceil(Double(n)*target.sampleRate/format.sampleRate)+64)
         guard let converter,let output=AVAudioPCMBuffer(pcmFormat:target,frameCapacity:length) else{return false}
         var sent=false,error:NSError?
@@ -295,16 +276,13 @@ final class SpeechLane:NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @
         return true
     }
     func stop(){
-        stopped=true;ready=nil;phrase=nil;failed=nil;callState=nil
-        NotificationCenter.default.removeObserver(self)
+        stopped=true;phrase=nil;failed=nil;callState=nil
         recovery?.cancel();recovery=nil
         detector?.cancel();detector=nil
         worker?.cancel();worker=nil
         call?.stop();call=nil
         if let analyzer{Task{await analyzer.cancelAndFinishNow()}}
-        let mic=deviceSession
         queue.async { [self] in
-            mic?.stopRunning()
             inputs?.finish();inputs=nil;converter=nil;replay.removeAll();replayHead=0
         }
     }
@@ -312,13 +290,13 @@ final class SpeechLane:NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @
 
 #if TESTING
 extension SpeechLane {
-    static func audioProbe(_ source:CMSampleBuffer) -> Bool {
+    static func audioProbe(_ source:AVAudioPCMBuffer) -> Bool {
         let l=SpeechLane()
         let (stream,writer)=AsyncStream<AnalyzerInput>.makeStream(bufferingPolicy:.bufferingNewest(8))
         l.inputs=writer
         l.target=AVAudioFormat(commonFormat:.pcmFormatInt16,sampleRate:16000,channels:1,interleaved:false)
         return withExtendedLifetime(stream) {
-            let ok=l.convert(source)
+            let ok=l.convertPCM(source)
             writer.finish()
             return ok && l.fed>0 && l.fed<0.12
         }

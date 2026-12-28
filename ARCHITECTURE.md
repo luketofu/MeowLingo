@@ -1,6 +1,16 @@
 # Design and portability
 
-The host is SwiftUI and AppKit. AVFoundation selects devices and provides camera and microphone buffers. Core Audio process taps capture a selected app and its helpers or, when explicitly selected, system audio. SpeechAnalyzer runs independently for both audio paths, using SpeechTranscriber when available and DictationTranscriber otherwise. Each lane has a resampler, bounded input stream, transcript revision counter and timed recovery. A separate movable NSPanel displays incoming text.
+The host is SwiftUI and AppKit. AVFoundation discovers devices, handles microphone authorization and supplies camera buffers. An input-only Core Audio HAL output unit supplies microphone PCM. A Core Audio process tap supplies incoming audio. SpeechAnalyzer runs independently for both audio paths, using SpeechTranscriber when available and DictationTranscriber otherwise. Each lane has a resampler, bounded input stream, transcript revision counter and timed recovery. A separate movable NSPanel displays incoming text.
+
+### Shared microphone
+
+The session owns one SharedMicrophone. Its serial worker resolves the saved device UID at open and on route changes. An empty UID follows the default input. The worker reads connection, rate, channel configuration and hog ownership. It waits on an exclusive or non-mixable device, and never writes hardware properties. The incoming process tap remains independent. Chrome receives text only.
+
+MicrophoneInput.m enables input bus 1 and disables output bus 0. It configures only the unit’s client side for planar Float32 at the device’s current rate and channel count. The real-time callback renders into a preallocated ring and signals a serial drain. This drain hands owned buffers to the diagnostics meter and the outgoing lane. The lane converts to the current speech model’s format on its own queue. A full queue or render failure is surfaced. No feedback or monitoring output is connected.
+
+HAL notifications and a one-second watchdog handle route changes, lost callbacks and recovery. Three seconds without buffers triggers reconnection with a one-to-thirty-second backoff. Valid silent buffers keep the stream open. Reader generations fence late callbacks. A microphone change leaves the recognizer timeline intact. Turning off voice input seals its draft and releases only the outgoing lane. The outgoing analyzer can restart independently during its normal recognition recovery window.
+
+A virtual microphone would require a separate audio device, routing and installation. The built-in microphone was observed serving two independent input clients concurrently. No driver is installed.
 
 Bridge/queue.js implements the translation model cache and incremental queue. Bridge/engine.js calls the global Translator API and probes each requested pair by translating a real sample before capture. It maintains independent pipelines with pending interim coalescing, immediate finals and model reuse. A hidden Chrome tab avoids a timer-based throttle that could otherwise add seconds. The native host rejects stale session and phrase revisions. A local HTTP long poll carries new work as soon as it arrives. Captions return by POST. A repeated request can replay the last matching reply without running the model again. The browser receives neither audio nor video.
 

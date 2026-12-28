@@ -115,6 +115,10 @@ private final class VoiceEnd:NSObject,AVSpeechSynthesizerDelegate {
                     script=Array(repeating:sample,count:Int(ceil(Double(duration)/length)))
                 }
                 var seconds=0.0, restarted=false, format:AVAudioFormat?
+                func deliver(_ pcm:AVAudioPCMBuffer) throws {
+                    if caller {try lane.replayBlock(pcm)}
+                    else if !lane.acceptMicrophone(pcm) {throw AppError("Microphone delivery overloaded.")}
+                }
                 func feedSilence(_ format: AVAudioFormat, count:Int) async throws {
                     let n=AVAudioFrameCount(format.sampleRate/20)
                     let quiet=AVAudioPCMBuffer(pcmFormat:format,frameCapacity:n)!
@@ -123,7 +127,7 @@ private final class VoiceEnd:NSObject,AVSpeechSynthesizerDelegate {
                         memset(buffer.mData!,0,Int(buffer.mDataByteSize))
                     }
                     for _ in 0..<count {
-                        try lane.replayBlock(quiet)
+                        try deliver(quiet)
                         try await Task.sleep(for:.milliseconds(50))
                     }
                 }
@@ -141,7 +145,7 @@ private final class VoiceEnd:NSObject,AVSpeechSynthesizerDelegate {
                             lane.restartReplay()
                             restarted=true
                         }
-                        try lane.replayBlock(input)
+                        try deliver(input)
                         seconds+=duration
                         status=String(format:"%.1f s • %d cards • ",seconds,feed.cards.count)+String((session.lanes[side]?.original ?? "").suffix(120))
                         try await Task.sleep(for:.seconds(duration))

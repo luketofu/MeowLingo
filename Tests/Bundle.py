@@ -22,8 +22,12 @@ debug_library=binary.with_suffix('.debug.dylib')
 implementation=debug_library if debug_library.is_file() else binary
 assert binary.is_file() and binary.stat().st_mode & 0o111
 libs=subprocess.check_output(['otool','-L',str(implementation)],text=True)
-for fw in ['SwiftUI','AppKit','AVFoundation','Speech','CoreAudio','CoreMediaIO']:
+for fw in ['SwiftUI','AppKit','AVFoundation','Speech','CoreAudio','AudioToolbox','CoreMediaIO']:
     assert '/'+fw+'.framework/' in libs,fw
+symbols=subprocess.check_output(['nm','-u',str(implementation)],text=True)
+assert all(name in symbols for name in ('_AudioUnitRender','_AudioOutputUnitStart','_AudioOutputUnitStop'))
+assert 'AVCaptureAudioDataOutput' not in symbols
+print('PASS input audio unit linked and legacy microphone session removed')
 assert '/WebKit.framework/' not in libs and '/ScreenCaptureKit.framework/' not in libs
 assert b'AudioHardwareCreateProcessTap' in implementation.read_bytes() and b'CGPreflightScreenCaptureAccess' in implementation.read_bytes()
 res=contents/'Resources'

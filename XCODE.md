@@ -15,11 +15,13 @@ For interactive previews, open **Xcode → Canvas.swift** in the project navigat
 
 Quit any older MeowLingo instance before starting translation. Both builds use the same local translation port and preferences. Opening the main window does not start capture. After **Start translation**, desktop Google Chrome runs the existing built-in Translator API in a companion tab. Allow the relevant language packs when prompted.
 
+Under **Settings → Audio**, **Check microphone** tests the selected input for 15 seconds while idle. During translation, the input meter shares the live microphone reader. See [the shared microphone checks](TESTING.md#shared-microphone-acceptance).
+
 The Caller picker selects an app or all system audio. **Settings → Audio → Check audio** checks the selected output without transcribing. The screen preflight in Capture diagnostics is informational. Core Audio handles incoming sound. Local rebuilds can change the signing hash, so macOS may ask for permission again.
 
 ## Targets and signing
 
-- **MeowLingo** compiles the existing Swift sources and the two Objective-C support files. The bridging header is **Sources/Host.h**. The app retains the bundle ID **com.luke.LiveTranslator**.
+- **MeowLingo** compiles the existing Swift sources and the three Objective-C support files for the microphone, caller tap and camera sink. The bridging header is **Sources/Host.h**. The app retains the bundle ID **com.luke.LiveTranslator**.
 - **MeowCam** compiles **Camera/Extension.m** as a Core Media I/O system extension. The app depends on it and embeds **com.luke.LiveTranslator.Camera.systemextension** under **Contents/Library/SystemExtensions**. Always run the host scheme.
 - **Debug** and **Release** use local signing. These builds keep the preview, caller captions and clean video window available. They cannot register MeowCam with macOS. The Debug build includes the preview library. Release uses a single app executable.
 - **Provisioned** is optional. It uses a Developer ID Application identity, the shared app group, the system extension install entitlement and separate host and extension profiles. Read [CAMERA.md](CAMERA.md) for Apple requirements. Set the following in the ignored file **Xcode/Signing.local.xcconfig**, using matching entries from your installed profiles.

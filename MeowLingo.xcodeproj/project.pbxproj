@@ -7,6 +7,7 @@
 
 /* Begin PBXBuildFile section */
 		02E0D1A47AA3C8184E3A01C3 /* Session.swift in Sources */ = { isa = PBXBuildFile; fileRef = C95EA9A37F69501624B1B091 /* Session.swift */; };
+		1FD1B644A071DC1392EB4201 /* SubtitlePresentation.swift in Sources */ = { isa = PBXBuildFile; fileRef = AB874DE17026D27CBEF2457A /* SubtitlePresentation.swift */; };
 		0708710ECF22B41667CE386E /* Conversation.swift in Sources */ = { isa = PBXBuildFile; fileRef = DD87C16AA4DAF16B038B5A25 /* Conversation.swift */; };
 		0D651B31598C15948E19E796 /* AVFoundation.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = FFA8586CECBA64DE793FA73D /* AVFoundation.framework */; };
 		19ADEFE2AB7B409F092BADE3 /* MeowLingoMark.png in Resources */ = { isa = PBXBuildFile; fileRef = 966A53ADA555740720518294 /* MeowLingoMark.png */; };
@@ -17,6 +18,7 @@
 		29B0C332FFCA02A71DC93D93 /* QuartzCore.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = D9ECF6AD877E2C4DF1E857DC /* QuartzCore.framework */; };
 		29D2C5A059ECAA817E43D693 /* VideoToolbox.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = E2D07AA30FA34233ABBB06C4 /* VideoToolbox.framework */; };
 		341E0EE2DFC2B343A6FE33A0 /* CallAudio.swift in Sources */ = { isa = PBXBuildFile; fileRef = 93B64C32D8C8574BAAB6DDDE /* CallAudio.swift */; };
+		431CD44A2753476DB0060F04 /* Microphone.swift in Sources */ = { isa = PBXBuildFile; fileRef = 431CD44A2753476DB0060F05 /* Microphone.swift */; };
 		372525476A5656ED5F1BAACE /* CoreVideo.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 81AE95C7DB94B023D05DDDB5 /* CoreVideo.framework */; };
 		3ECFC23E87F78FE246DAA87E /* CoreMedia.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 7ED9D9BD1C5B50F64F2D4EC1 /* CoreMedia.framework */; };
 		460C7E72B2E6FF131D9F9DA8 /* Bridge.swift in Sources */ = { isa = PBXBuildFile; fileRef = 082DB0D0303E0E6362681C33 /* Bridge.swift */; };
@@ -24,6 +26,7 @@
 		470C3665969CA65E768496BE /* Preferences.swift in Sources */ = { isa = PBXBuildFile; fileRef = EC5FB8CA10EA928C0848D63C /* Preferences.swift */; };
 		472C79A30B5B0FE2DD9BCC14 /* SystemExtensions.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 8E5063AD7021F8E0EE0870A9 /* SystemExtensions.framework */; };
 		4DC116C5AC92F96C8F0B40B1 /* CoreAudio.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 27322C42B1347429B2C7E6E3 /* CoreAudio.framework */; };
+		431CD44A2753476DB0060F07 /* AudioToolbox.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 431CD44A2753476DB0060F06 /* AudioToolbox.framework */; };
 		50C08018914666F7A0933572 /* CoreMediaIO.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = A893BE7A0B10E08EB1F06329 /* CoreMediaIO.framework */; };
 		52B48BE4CA2CB3F12F9E7930 /* CoreAudio.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 27322C42B1347429B2C7E6E3 /* CoreAudio.framework */; };
 		5348EE58945CA2464E3AD1F1 /* SwiftUI.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 69628B347857CE94BA1CA8D3 /* SwiftUI.framework */; };
@@ -52,6 +55,7 @@
 		DBC409A2D28A7B1A55FF719F /* CoreGraphics.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 17F294E43491B26A85EC6CDA /* CoreGraphics.framework */; };
 		DD8270F5CA2C181B4E4DEB7A /* Interface.swift in Sources */ = { isa = PBXBuildFile; fileRef = 95CC78E668276DBE8F417166 /* Interface.swift */; };
 		E0ADF2A664EC143305B703AC /* CallInput.m in Sources */ = { isa = PBXBuildFile; fileRef = CB49CD67E770D75ED16642E6 /* CallInput.m */; };
+		431CD44A2753476DB0060F01 /* MicrophoneInput.m in Sources */ = { isa = PBXBuildFile; fileRef = 431CD44A2753476DB0060F02 /* MicrophoneInput.m */; };
 		E787CCD151E98B21FC55F9EB /* Network.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = 76EE974F3F870E0AC5D3A7CC /* Network.framework */; };
 		F4E7079E56F142D30921AF9B /* Canvas.swift in Sources */ = { isa = PBXBuildFile; fileRef = 66FE2FE58B73484581971919 /* Canvas.swift */; };
 /* End PBXBuildFile section */
@@ -87,6 +91,7 @@
 		17F294E43491B26A85EC6CDA /* CoreGraphics.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 		1FA310AC78CFD3AB6133DEA8 /* metadata.py */ = { isa = PBXFileReference; lastKnownFileType = text.script.python; path = metadata.py; sourceTree = "<group>"; };
 		27322C42B1347429B2C7E6E3 /* CoreAudio.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = System/Library/Frameworks/CoreAudio.framework; sourceTree = SDKROOT; };
+		431CD44A2753476DB0060F06 /* AudioToolbox.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
 		284A4F9F1CAE1A6BEC43EF06 /* TESTING.md */ = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = TESTING.md; sourceTree = "<group>"; };
 		2A399242702E4848616C0AFA /* Engine.js */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = Engine.js; sourceTree = "<group>"; };
 		3251E139995BAD720369E630 /* MeowLingo.iconset */ = { isa = PBXFileReference; lastKnownFileType = folder.iconset; path = MeowLingo.iconset; sourceTree = "<group>"; };
@@ -96,6 +101,7 @@
 		3A98C21F268740C1E58EAFAD /* Shared.xcconfig */ = { isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		3AD1B87AC24572F93442E224 /* CAMERA.md */ = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CAMERA.md; sourceTree = "<group>"; };
 		3BBBC15F4BBB16E1C49D71DF /* CallInput.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CallInput.h; sourceTree = "<group>"; };
+		431CD44A2753476DB0060F03 /* MicrophoneInput.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MicrophoneInput.h; sourceTree = "<group>"; };
 		4C72744BEDFC68553575C5E6 /* MeowLingo-Info.plist */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MeowLingo-Info.plist"; sourceTree = "<group>"; };
 		4E5A751BAD5B97F2503FD069 /* Photograph.png */ = { isa = PBXFileReference; lastKnownFileType = image.png; path = Photograph.png; sourceTree = "<group>"; };
 		576065875A8C90F1B3866E64 /* refresh-icon.sh */ = { isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "refresh-icon.sh"; sourceTree = "<group>"; };
@@ -119,6 +125,7 @@
 		8E5063AD7021F8E0EE0870A9 /* SystemExtensions.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SystemExtensions.framework; path = System/Library/Frameworks/SystemExtensions.framework; sourceTree = SDKROOT; };
 		8FA225A71363A8584E49F153 /* Host.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Host.h; sourceTree = "<group>"; };
 		93B64C32D8C8574BAAB6DDDE /* CallAudio.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallAudio.swift; sourceTree = "<group>"; };
+		431CD44A2753476DB0060F05 /* Microphone.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Microphone.swift; sourceTree = "<group>"; };
 		95CC78E668276DBE8F417166 /* Interface.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Interface.swift; sourceTree = "<group>"; };
 		9647EC517D83A977DDF5C09E /* Bridge */ = { isa = PBXFileReference; lastKnownFileType = folder; path = Bridge; sourceTree = "<group>"; };
 		966A53ADA555740720518294 /* MeowLingoMark.png */ = { isa = PBXFileReference; lastKnownFileType = image.png; path = MeowLingoMark.png; sourceTree = "<group>"; };
@@ -137,7 +144,9 @@
 		B91EF12602D2226A6187EEA6 /* README.md */ = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		B9BF9401A31C28DFDBC80E4A /* Security.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
 		C95EA9A37F69501624B1B091 /* Session.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Session.swift; sourceTree = "<group>"; };
+		AB874DE17026D27CBEF2457A /* SubtitlePresentation.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubtitlePresentation.swift; sourceTree = "<group>"; };
 		CB49CD67E770D75ED16642E6 /* CallInput.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CallInput.m; sourceTree = "<group>"; };
+		431CD44A2753476DB0060F02 /* MicrophoneInput.m */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MicrophoneInput.m; sourceTree = "<group>"; };
 		D7373695E914B3BAC64A0AC6 /* Sink.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Sink.h; sourceTree = "<group>"; };
 		D83DFD07FE6CD5A45990F403 /* MeowLingo-Light.png */ = { isa = PBXFileReference; lastKnownFileType = image.png; path = "MeowLingo-Light.png"; sourceTree = "<group>"; };
 		D9ECF6AD877E2C4DF1E857DC /* QuartzCore.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
@@ -179,6 +188,7 @@
 				8D730BC05C8FC579E7B78481 /* AppKit.framework in Frameworks */,
 				0D651B31598C15948E19E796 /* AVFoundation.framework in Frameworks */,
 				4DC116C5AC92F96C8F0B40B1 /* CoreAudio.framework in Frameworks */,
+				431CD44A2753476DB0060F07 /* AudioToolbox.framework in Frameworks */,
 				DBC409A2D28A7B1A55FF719F /* CoreGraphics.framework in Frameworks */,
 				3ECFC23E87F78FE246DAA87E /* CoreMedia.framework in Frameworks */,
 				9360023BE8641770B0D99C8D /* CoreMediaIO.framework in Frameworks */,
@@ -313,8 +323,11 @@
 				DC1BBF7D92CFC188CB76120F /* Audio.swift */,
 				082DB0D0303E0E6362681C33 /* Bridge.swift */,
 				93B64C32D8C8574BAAB6DDDE /* CallAudio.swift */,
+				431CD44A2753476DB0060F05 /* Microphone.swift */,
 				3BBBC15F4BBB16E1C49D71DF /* CallInput.h */,
+				431CD44A2753476DB0060F03 /* MicrophoneInput.h */,
 				CB49CD67E770D75ED16642E6 /* CallInput.m */,
+				431CD44A2753476DB0060F02 /* MicrophoneInput.m */,
 				ED69591F64CCD1C92CCD07EC /* Controls.swift */,
 				DD87C16AA4DAF16B038B5A25 /* Conversation.swift */,
 				8FA225A71363A8584E49F153 /* Host.h */,
@@ -322,6 +335,7 @@
 				B491C23925FB7BFA01B677C5 /* Meter.swift */,
 				EC5FB8CA10EA928C0848D63C /* Preferences.swift */,
 				C95EA9A37F69501624B1B091 /* Session.swift */,
+				AB874DE17026D27CBEF2457A /* SubtitlePresentation.swift */,
 				D7373695E914B3BAC64A0AC6 /* Sink.h */,
 				9BC0C2FF32AE53353B86D2B7 /* Sink.m */,
 				0993754D488A97CE1A240928 /* Video.swift */,
@@ -351,6 +365,7 @@
 				383B2227DC3594D2126D1AB7 /* AppKit.framework */,
 				FFA8586CECBA64DE793FA73D /* AVFoundation.framework */,
 				27322C42B1347429B2C7E6E3 /* CoreAudio.framework */,
+				431CD44A2753476DB0060F06 /* AudioToolbox.framework */,
 				17F294E43491B26A85EC6CDA /* CoreGraphics.framework */,
 				7ED9D9BD1C5B50F64F2D4EC1 /* CoreMedia.framework */,
 				A893BE7A0B10E08EB1F06329 /* CoreMediaIO.framework */,
@@ -466,13 +481,16 @@
 				B4CE70A2B5643143E7E49020 /* Audio.swift in Sources */,
 				460C7E72B2E6FF131D9F9DA8 /* Bridge.swift in Sources */,
 				341E0EE2DFC2B343A6FE33A0 /* CallAudio.swift in Sources */,
+				431CD44A2753476DB0060F04 /* Microphone.swift in Sources */,
 				E0ADF2A664EC143305B703AC /* CallInput.m in Sources */,
+				431CD44A2753476DB0060F01 /* MicrophoneInput.m in Sources */,
 				D1AF638FA3001F932058B1B4 /* Controls.swift in Sources */,
 				0708710ECF22B41667CE386E /* Conversation.swift in Sources */,
 				A2A984942D8AC3DB7866E64E /* Languages.swift in Sources */,
 				CE0C6DD5694184B832EF941D /* Meter.swift in Sources */,
 				470C3665969CA65E768496BE /* Preferences.swift in Sources */,
 				02E0D1A47AA3C8184E3A01C3 /* Session.swift in Sources */,
+				1FD1B644A071DC1392EB4201 /* SubtitlePresentation.swift in Sources */,
 				569424A5FA885D62BF8D5EF0 /* Sink.m in Sources */,
 				2480D2EBD0AC5D78A1B282EF /* Video.swift in Sources */,
 				953DC9890CBC90F0621AA567 /* Windows.swift in Sources */,

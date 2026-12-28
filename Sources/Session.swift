@@ -113,6 +113,7 @@ struct Choice:Identifiable {let id:String,name:String}
     @Published var prepared=false
     @Published var entry=""
     let micMeter=LevelMeter(), callerMeter=LevelMeter()
+    let micCapture=SharedMicrophone()
     @Published var section=PreferencePage.general
     @Published var welcome=false
     @Published var cameraOn=false
@@ -155,6 +156,7 @@ struct Choice:Identifiable {let id:String,name:String}
     let outgoingSubtitles: SubtitlePresenter
     let callerSubtitles: SubtitlePresenter
     private var speedSubscription: AnyCancellable?
+    private var micDevicesSubscription: AnyCancellable?
     private func presenter(_ side:String)->SubtitlePresenter {
         side=="in" ? callerSubtitles:outgoingSubtitles
     }
@@ -171,6 +173,13 @@ struct Choice:Identifiable {let id:String,name:String}
         outgoingSubtitles.onChange={ [weak self] cue,transition in
             self?.render("out",stamp:cue?.stamp,transition:transition)
         }
+        micCapture.onStatus={ [weak self] state in
+            guard let self,self.running,self.prefs.outgoing,self.listeners["out"] != nil else{return}
+            self.lanes["out"]?.status=state.state
+            if let problem=state.problem {
+                if self.notice.isEmpty || self.hasMicrophoneNotice {self.notice="Microphone: "+problem}
+            } else if self.hasMicrophoneNotice {self.notice=""}
+        }
         relay.onMessage={ [weak self] msg in self?.receive(msg)}
         relay.onFailure={ [weak self] msg in self?.translationInterrupted(msg)}
         video.status={ [weak self] text,active,sending in
@@ -186,12 +195,19 @@ struct Choice:Identifiable {let id:String,name:String}
             cameraMessage=msg
             if ok {prefs.virtual = !removing}
         }
+        micDevicesSubscription=NotificationCenter.default.publisher(for:AVCaptureDevice.wasConnectedNotification)
+            .merge(with:NotificationCenter.default.publisher(for:AVCaptureDevice.wasDisconnectedNotification))
+            .receive(on:DispatchQueue.main)
+            .sink { [weak self] _ in self?.reloadInputs() }
         reload()
     }
     deinit {timer?.invalidate()}
-    func reload(){
+    private func reloadInputs(){
         let audio=AVCaptureDevice.DiscoverySession(deviceTypes:[.microphone,.external],mediaType:.audio,position:.unspecified)
         inputs=audio.devices.map{Choice(id:$0.uniqueID,name:$0.localizedName)}
+    }
+    func reload(){
+        reloadInputs()
         cameras=AVCaptureDevice.DiscoverySession(deviceTypes:[.builtInWideAngleCamera,.external,.continuityCamera],mediaType:.video,position:.unspecified).devices.filter{$0.localizedName != "MeowCam"}.map{Choice(id:$0.uniqueID,name:$0.localizedName)}
         var known=CallTarget.known
         for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
@@ -283,6 +299,7 @@ struct Choice:Identifiable {let id:String,name:String}
     }
     func start(keepingConversation:Bool=false){
         guard !running else{return}
+        micCapture.stopTest()
         cancelCheck();audioNotice=""
         if draining {endDrain()}
         prepareFeeds(keepingConversation:keepingConversation)
@@ -296,6 +313,7 @@ struct Choice:Identifiable {let id:String,name:String}
         relay.run(["kind":"setup","from":prefs.from,"to":prefs.to,"session":generation,"out":true,"in":prefs.call != "off"])
     }
     func stop(){
+        micCapture.stop();clearMicrophoneNotice()
         cancelCheck();clearCallerNotice()
         // Window close and Quit may both call stop while final replies drain.
         guard running else{floating.hide();return}
@@ -384,6 +402,39 @@ struct Choice:Identifiable {let id:String,name:String}
         retries["in"]=0;callerMeter.reset()
         listen("in")
     }
+    var hasMicrophoneNotice:Bool {notice.hasPrefix("Microphone: ")}
+    private func clearMicrophoneNotice(){if hasMicrophoneNotice {notice=""}}
+    func setMicrophoneEnabled(_ enabled:Bool) {
+        guard prefs.outgoing != enabled else{return}
+        prefs.outgoing=enabled
+        if !enabled {micCapture.stopTest()}
+        clearMicrophoneNotice()
+        guard running,capturing else{return}
+        retries["out"]=0
+        if enabled {listen("out");return}
+        micCapture.stop()
+        tasks.removeValue(forKey:"out")?.cancel()
+        listeners.removeValue(forKey:"out")?.stop()
+        seal("out")
+        micMeter.reset()
+        lanes["out"]?.status="Text only"
+    }
+    func selectMicrophone(_ uid:String) {
+        guard prefs.mic != uid else{return}
+        prefs.mic=uid
+        // Keep the audio sample clock, analyzer, draft, and both model queues.
+        micCapture.select(uid)
+    }
+    func retryMicrophone() {
+        guard running,capturing,prefs.outgoing else{return}
+        clearMicrophoneNotice()
+        if listeners["out"] == nil || lanes["out"]?.status=="Unavailable" && micCapture.status.state=="Off" {
+            tasks.removeValue(forKey:"out")?.cancel()
+            listeners.removeValue(forKey:"out")?.stop()
+            retries["out"]=0
+            listen("out")
+        } else {micCapture.retry()}
+    }
     private func listen(_ side:String){
         let incoming=side=="in"
         streams[side]?.pause?.cancel()
@@ -392,7 +443,6 @@ struct Choice:Identifiable {let id:String,name:String}
         let meter=incoming ? callerMeter:micMeter
         meter.reset()
         watchPause(side)
-        let input=incoming ? nil:prefs.mic
         if incoming {refreshCaptureID();lastAudioSignal=false}
         let identity=incoming ? captureID:nil
         let bundle=prefs.call
@@ -414,11 +464,19 @@ struct Choice:Identifiable {let id:String,name:String}
                 self.showCallerNotice("No signal from "+self.callName+". Play audio there. If it’s already playing, check System Audio Recording access.")
             }
         }
-        unit.ready={ [weak self] in self?.lanes[side]?.status="Listening" }
-        unit.failed={ [weak self] msg in self?.interruption(side,msg) }
-        tasks[side]=Task{ [weak self] in
-            do{try await unit.start(locale:locale,mic:input,bundle:bundle,identity:identity)}
-            catch {
+        unit.failed={ [weak self,weak unit] msg in
+            guard let self,let unit,self.listeners[side] === unit else{return}
+            self.interruption(side,msg)
+        }
+        tasks[side]=Task{ [weak self,unit] in
+            do {
+                try await unit.start(locale:locale,incoming:incoming,bundle:bundle,identity:identity)
+                guard !incoming,!Task.isCancelled,let self,self.listeners[side] === unit,
+                      self.running,self.prefs.outgoing else{return}
+                self.micCapture.start(self.prefs.mic) { [weak unit] pcm in
+                    unit?.acceptMicrophone(pcm) ?? true
+                }
+            } catch {
                 if Task.isCancelled{return}
                 unit.stop()
                 self?.lanes[side]?.status="Unavailable"
@@ -429,6 +487,7 @@ struct Choice:Identifiable {let id:String,name:String}
     }
     private func interruption(_ side:String,_ message:String){
         guard running else{return}
+        if side=="out" {micCapture.stop()}
         streams[side]?.pause?.cancel()
         streams[side]?.pause=nil
         tasks[side]?.cancel();listeners[side]?.stop();listeners[side]=nil

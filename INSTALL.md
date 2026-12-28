@@ -10,6 +10,10 @@
 
 The app uses native SwiftUI windows. Opening it does not start a web interface. After Start, a local companion tab in desktop Google Chrome hosts the built-in Translator API. Allow the first language pack download if required. Closing or suspending the tab can interrupt translation. Stop and start again to reconnect.
 
+## Shared microphone with a calling app
+
+Select the same physical microphone in MeowLingo and the calling app. In **Settings → Audio**, use **Check microphone** for an idle 15-second level check; during translation, diagnostics reuse the live reader. Switching or muting the microphone leaves the current conversation and incoming caller capture open. A pinned disconnected device waits for reconnection; **System default** follows macOS instead. No virtual audio driver is required. Review the [hardware and call acceptance checks](TESTING.md#shared-microphone-acceptance) for device-specific limitations.
+
 ## Security and permissions
 
 The local signature checks integrity. It does not establish a verified Apple Developer identity. This experimental build has no Apple notarization. If macOS blocks the downloaded app, review and build the source yourself. Do not disable Gatekeeper or System Integrity Protection.

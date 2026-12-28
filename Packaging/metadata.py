@@ -7,7 +7,7 @@ app_id='com.luke.LiveTranslator'
 ext_id=app_id+'.Camera'
 def info(identifier,name,exe,kind):
     return dict(CFBundleIdentifier=identifier,CFBundleDisplayName=name,CFBundleName=name,
-                CFBundleExecutable=exe,CFBundleShortVersionString='2.2.3',CFBundleVersion=os.environ.get('BUILD_NUMBER','6'),
+                CFBundleExecutable=exe,CFBundleShortVersionString='2.3.0',CFBundleVersion=os.environ.get('BUILD_NUMBER','8'),
                 CFBundlePackageType=kind,LSMinimumSystemVersion='26.0',CFBundleInfoDictionaryVersion='6.0',
                 NSHumanReadableCopyright='Made by Luke')
 def save(file,d):

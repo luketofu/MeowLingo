@@ -93,8 +93,7 @@ extension Session {
     }
     var microphone:Binding<Bool> {
         Binding(get:{self.prefs.outgoing},set:{value in
-            guard value != self.prefs.outgoing else{return}
-            self.prefs.outgoing=value;self.restart()
+            self.setMicrophoneEnabled(value)
         })
     }
     var cameraEnabled:Binding<Bool>{
@@ -119,9 +118,7 @@ extension Session {
             if self.prefs.useCamera{self.refreshCamera()}
         })
         case .mic:return Binding(get:{self.prefs.mic},set:{id in
-            guard id != self.prefs.mic else{return}
-            self.prefs.mic=id
-            if self.prefs.outgoing{self.restart()}
+            self.selectMicrophone(id)
         })
         case .caller:return Binding(get:{self.prefs.call},set:{self.setSource($0)})
         }

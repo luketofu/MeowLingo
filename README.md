@@ -4,7 +4,7 @@
   <p><em>Speak freely. Understand everyone.</em></p>
   <!-- Attach MeowLingo.zip to the GitHub release. -->
   <a href="https://github.com/luketofu/MeowLingo/releases/latest/download/MeowLingo.zip"><img src="Packaging/Download-macOS.svg" width="242" height="48" alt="Download for macOS"></a>
-  <p><sub>Apple Silicon · macOS 26 or later · Version 2.2.3 · Build 6</sub></p>
+  <p><sub>Apple Silicon · macOS 26 or later · Version 2.3.0 · Build 8</sub></p>
 </div>
 
 MeowLingo puts translated captions beside your video call. Speak or type in your language, and read the translation in the **You** panel. Choose a calling app to follow the other person in the **Caller** panel or in a private floating window.
@@ -22,6 +22,16 @@ This is a **free, experimental hobby project** I made for fun. There are no acco
 5. To follow a call, open **Caller** and pick the calling app. Use **Settings → Audio → Check audio** to test the signal without transcribing. Wear headphones to reduce echo. Ask the other person before transcribing.
 
 ![English input translated to Mandarin in the native app](screenshots/live-translation.png)
+
+## Shared microphone
+
+**Use the same microphone in WeChat and MeowLingo**
+
+Select the same physical input in both apps. In **Settings → Audio**, check that the device is connected and access is allowed. While idle, **Check microphone** shows the input level for 15 seconds. During translation the meter follows the current input automatically. Look for **Listening** and a moving level as you speak. Switching the microphone keeps the conversation open.
+
+If a device disconnects, reconnect it or select another. An explicit selection stays pinned to that device. Choose **System default** to follow macOS instead. A reported exclusive owner must release the input before it can be shared. You can retry the microphone independently of the caller audio.
+
+Native sharing needs no virtual audio driver. Live compatibility depends on the input device and calling app; see the [shared microphone acceptance checks](TESTING.md#shared-microphone-acceptance).
 
 ## Translation Appearance
 
@@ -70,7 +80,9 @@ The downloadable app is signed locally and has no Apple notarization. macOS may 
 
 ## Build it yourself
 
-Install Apple’s Command Line Tools with the macOS 26 or newer SDK, Swift 6.2 or later, Clang, and Python 3. From the repository root, run
+Open **MeowLingo.xcodeproj**, select **MeowLingo → My Mac**, and build or run with Xcode. See [Xcode setup](XCODE.md).
+
+For the shell build, install Apple’s Command Line Tools with the macOS 26 or newer SDK, Swift 6.2 or later, Clang, and Python 3. From the repository root, run
 
 ```sh
 chmod +x build.sh swift.sh Packaging/refresh-icon.sh Tests/*.sh

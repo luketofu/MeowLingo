@@ -1,5 +1,17 @@
 # Testing MeowLingo
 
+## Shared microphone acceptance
+
+1. Choose the MacBook microphone in MeowLingo and the calling app. With both idle, open **Settings → Audio**. Permission may be unrequested on a newly signed build. Start **Check microphone**, speak, verify a changing level and confirm it returns to Off after 15 seconds. No speech recognition runs in this check.
+2. For a local sharing test, open macOS **System Settings → Sound → Input** with that same mic selected. Verify both meters move. Stop and restart MeowLingo’s check. Confirm the system meter continues. Repeat with MeowLingo first. A driver can omit ownership information. “No exclusive owner” alone cannot establish that either stream is intelligible.
+3. With a consenting call partner, test WeChat first, then MeowLingo first. Listen in both directions and check that the partner hears one clear voice through the physical mic. Start and stop translation three times while speaking. Separately mute and unmute MeowLingo, leaving the call active. Check that caller translation continues during the mute.
+4. Repeat on a USB microphone and Bluetooth headset. Change the selection in MeowLingo while translating. Confirm hardware format, level and listening status update. Verify the call keeps its selected input. Unplug a pinned USB mic, confirm the disconnect warning and reconnect it. Check the original input returns without changing the system default. Repeat with System default and a deliberate route change.
+5. Keep the call active for at least 30 minutes. Every five minutes, compare a fresh spoken phrase, outgoing transcript, translated preview and receiving video with a provisioned MeowCam build. Check the partner still hears clear speech. Log format, status and numeric errors only. Repeat for other clients as needed. No recordings are necessary.
+
+The native tests use a simulated clock for the 30-minute reader exercise. Replay feeds synthesized buffers into the outgoing delivery queue. Neither test establishes call quality or Bluetooth headset behavior.
+
+## Automated tests
+
 Run these commands from the repository root on an Apple Silicon Mac with the Apple Command Line Tools installed.
 
 ```sh

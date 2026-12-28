@@ -16,7 +16,8 @@ cp Packaging/MeowLingo.icns Packaging/MeowLingoMark.png "$app/Contents/Resources
 clang -arch arm64 -mmacosx-version-min=26.0 -fobjc-arc -O2 Camera/Extension.m -framework Foundation -framework CoreMediaIO -framework CoreVideo -framework CoreMedia -o "$ext/Contents/MacOS/$id"
 clang -arch arm64 -mmacosx-version-min=26.0 -fobjc-arc -O2 -c Sources/Sink.m -o "$tmp/Sink.o"
 clang -arch arm64 -mmacosx-version-min=26.0 -fobjc-arc -O2 -c Sources/CallInput.m -o "$tmp/CallInput.o"
-./swift.sh -O -import-objc-header Sources/Host.h Sources/*.swift "$tmp/Sink.o" "$tmp/CallInput.o" -framework CoreMediaIO -o "$app/Contents/MacOS/MeowLingo"
+clang -arch arm64 -mmacosx-version-min=26.0 -fobjc-arc -O2 -c Sources/MicrophoneInput.m -o "$tmp/MicrophoneInput.o"
+./swift.sh -O -import-objc-header Sources/Host.h Sources/*.swift "$tmp/Sink.o" "$tmp/CallInput.o" "$tmp/MicrophoneInput.o" -framework AudioToolbox -framework CoreMediaIO -o "$app/Contents/MacOS/MeowLingo"
 if [[ "$team" = LOCAL ]]; then
     codesign --force --sign - "$ext"
     codesign --force --sign - "$app"
